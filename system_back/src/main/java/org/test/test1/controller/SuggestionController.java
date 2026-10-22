@@ -9,8 +9,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.bind.annotation.*;
+import org.test.test1.common.Result;
 
-import java.util.HashMap;
 import java.util.Map;
 
 @CrossOrigin(origins = "*")
@@ -27,13 +27,11 @@ public class SuggestionController {
 
     @PostMapping("/send")
     @Operation(summary = "发送建议", description = "用户提交建议内容，通过邮件发送给开发者")
-    public Map<String, Object> send(@RequestParam("content") String content) {
-        Map<String, Object> result = new HashMap<>();
+    public Result<Void> send(@RequestBody Map<String, String> body) {
+        String content = body != null ? body.get("content") : null;
 
         if (content == null || content.trim().isEmpty()) {
-            result.put("code", 400);
-            result.put("msg", "建议内容不能为空");
-            return result;
+            return Result.fail(400, "建议内容不能为空");
         }
 
         try {
@@ -46,13 +44,9 @@ public class SuggestionController {
 
             mailSender.send(message);
 
-            result.put("code", 200);
-            result.put("msg", "感谢你的建议，我们已收到！");
+            return Result.ok("感谢你的建议，我们已收到！");
         } catch (MessagingException e) {
-            result.put("code", 500);
-            result.put("msg", "发送失败，请稍后重试");
+            return Result.fail(500, "发送失败，请稍后重试");
         }
-
-        return result;
     }
 }

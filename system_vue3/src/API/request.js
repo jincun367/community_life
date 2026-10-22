@@ -19,11 +19,9 @@ request.interceptors.request.use(
   }
 );
 
-// 添加响应拦截器
+// 后端统一返回 { code, msg, data }
 request.interceptors.response.use(
-  (response) => {
-    return response.data;
-  },
+  (response) => response.data,
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('token');

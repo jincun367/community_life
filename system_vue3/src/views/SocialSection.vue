@@ -62,7 +62,10 @@ const loadPosts = async () => {
   error.value = "";
   try {
     const res = await getPostList();
-    posts.value = res || [];
+    posts.value = res.code === 200 ? res.data || [] : [];
+    if (res.code !== 200) {
+      error.value = res.msg || "加载失败";
+    }
   } catch {
     error.value = "加载失败，请稍后重试";
   } finally {

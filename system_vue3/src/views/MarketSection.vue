@@ -41,7 +41,10 @@ const loadProducts = async () => {
   error.value = "";
   try {
     const res = await getProductList();
-    products.value = res || [];
+    products.value = res.code === 200 ? res.data || [] : [];
+    if (res.code !== 200) {
+      error.value = res.msg || "加载失败";
+    }
   } catch (err) {
     error.value = "加载失败，请稍后重试";
   } finally {

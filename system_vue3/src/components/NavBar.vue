@@ -13,8 +13,7 @@ const dropdownOpen = ref(false);
 const loadNav = async () => {
   try {
     const res = await getAnimeList();
-    console.log("获取到的导航数据:", res);
-    navList.value = res;
+    navList.value = res.code === 200 ? res.data || [] : [];
   } catch (err) {
     console.error("获取导航数据失败:", err);
   }

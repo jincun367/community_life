@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.*;
+import org.test.test1.common.Result;
 import org.test.test1.entity.User;
 import org.test.test1.service.UserService;
 import org.test.test1.utils.JwtUtil;
@@ -26,66 +27,50 @@ public class UserController {
 
     @PostMapping("/login")
     @Operation(summary = "用户登录", description = "通过邮箱和密码登录")
-    public Map<String, Object> login(@RequestBody Map<String, String> loginData) {
-        Map<String, Object> result = new HashMap<>();
-        
+    public Result<Map<String, Object>> login(@RequestBody Map<String, String> loginData) {
         String email = loginData.get("email");
         String password = loginData.get("password");
 
         User user = userService.login(email, password);
         if (user != null) {
             String token = jwtUtil.generateToken(user.getId(), user.getUsername(), user.getRole());
-            result.put("code", 200);
-            result.put("msg", "登录成功");
-            result.put("token", token);
-            result.put("username", user.getUsername());
-            result.put("role", user.getRole());
-            return result;
+            Map<String, Object> data = new HashMap<>();
+            data.put("token", token);
+            data.put("username", user.getUsername());
+            data.put("role", user.getRole());
+            return Result.ok("登录成功", data);
         }
 
-        result.put("code", 401);
-        result.put("msg", "邮箱或密码错误");
-        return result;
+        return Result.fail(401, "邮箱或密码错误");
     }
 
     @PostMapping("/register")
     @Operation(summary = "用户注册", description = "注册新用户")
-    public Map<String, Object> register(@RequestBody Map<String, String> registerData) {
-        Map<String, Object> result = new HashMap<>();
-        
+    public Result<Void> register(@RequestBody Map<String, String> registerData) {
         String username = registerData.get("username");
         String email = registerData.get("email");
         String password = registerData.get("password");
 
-        if (username == null || username.isEmpty() ||
-            email == null || email.isEmpty() ||
-            password == null || password.isEmpty()) {
-            result.put("code", 400);
-            result.put("msg", "请填写完整信息");
-            return result;
+        if (username == null || username.isEmpty()
+                || email == null || email.isEmpty()
+                || password == null || password.isEmpty()) {
+            return Result.fail(400, "请填写完整信息");
         }
 
         if (userService.isEmailExists(email)) {
-            result.put("code", 400);
-            result.put("msg", "该邮箱已被注册");
-            return result;
+            return Result.fail(400, "该邮箱已被注册");
         }
 
         boolean success = userService.register(username, email, password);
         if (success) {
-            result.put("code", 200);
-            result.put("msg", "注册成功");
-        } else {
-            result.put("code", 500);
-            result.put("msg", "注册失败，请稍后重试");
+            return Result.ok("注册成功");
         }
-        return result;
+        return Result.fail(500, "注册失败，请稍后重试");
     }
 
     @GetMapping("/info")
     @Operation(summary = "获取当前用户信息", description = "根据token获取登录用户信息")
-    public Map<String, Object> getUserInfo(HttpServletRequest request) {
-        Map<String, Object> result = new HashMap<>();
+    public Result<Map<String, Object>> getUserInfo(HttpServletRequest request) {
         Integer userId = (Integer) request.getAttribute("userId");
 
         User user = userService.getUserInfo(userId);
@@ -99,21 +84,15 @@ public class UserController {
             userMap.put("bio", user.getBio());
             userMap.put("createTime", user.getCreateTime());
             userMap.put("role", user.getRole());
-
-            result.put("code", 200);
-            result.put("data", userMap);
-            return result;
+            return Result.ok(userMap);
         }
 
-        result.put("code", 404);
-        result.put("msg", "用户不存在");
-        return result;
+        return Result.fail(404, "用户不存在");
     }
 
     @PutMapping("/update")
     @Operation(summary = "更新用户信息", description = "更新用户名、头像、手机号、简介")
-    public Map<String, Object> updateUserInfo(HttpServletRequest request, @RequestBody Map<String, String> updateData) {
-        Map<String, Object> result = new HashMap<>();
+    public Result<Void> updateUserInfo(HttpServletRequest request, @RequestBody Map<String, String> updateData) {
         Integer userId = (Integer) request.getAttribute("userId");
 
         User user = new User();
@@ -125,38 +104,27 @@ public class UserController {
 
         boolean success = userService.updateUserInfo(user);
         if (success) {
-            result.put("code", 200);
-            result.put("msg", "更新成功");
-        } else {
-            result.put("code", 500);
-            result.put("msg", "更新失败");
+            return Result.ok("更新成功");
         }
-        return result;
+        return Result.fail(500, "更新失败");
     }
 
     @PutMapping("/password")
     @Operation(summary = "修改密码", description = "修改当前用户密码")
-    public Map<String, Object> updatePassword(HttpServletRequest request, @RequestBody Map<String, String> passwordData) {
-        Map<String, Object> result = new HashMap<>();
+    public Result<Void> updatePassword(HttpServletRequest request, @RequestBody Map<String, String> passwordData) {
         Integer userId = (Integer) request.getAttribute("userId");
 
         String oldPassword = passwordData.get("oldPassword");
         String newPassword = passwordData.get("newPassword");
 
         if (oldPassword == null || oldPassword.isEmpty() || newPassword == null || newPassword.isEmpty()) {
-            result.put("code", 400);
-            result.put("msg", "请填写完整信息");
-            return result;
+            return Result.fail(400, "请填写完整信息");
         }
 
         boolean success = userService.updatePassword(userId, oldPassword, newPassword);
         if (success) {
-            result.put("code", 200);
-            result.put("msg", "密码修改成功");
-        } else {
-            result.put("code", 400);
-            result.put("msg", "原密码错误");
+            return Result.ok("密码修改成功");
         }
-        return result;
+        return Result.fail(400, "原密码错误");
     }
 }

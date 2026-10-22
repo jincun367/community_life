@@ -97,10 +97,10 @@ const handleLogin = async () => {
       password: loginForm.password
     });
 
-    if (data.code === 200) {
-      userStore.setToken(data.token);
-      userStore.setUsername(data.username);
-      localStorage.setItem("role", data.role || "user");
+    if (data.code === 200 && data.data) {
+      userStore.setToken(data.data.token);
+      userStore.setUsername(data.data.username);
+      localStorage.setItem("role", data.data.role || "user");
       router.push('/');
     } else {
       loginError.value = data.msg || '登录失败';
