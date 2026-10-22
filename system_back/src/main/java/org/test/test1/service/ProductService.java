@@ -3,11 +3,13 @@ package org.test.test1.service;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.test.test1.config.AppUploadProperties;
 import org.test.test1.entity.Product;
 import org.test.test1.mapper.ProductMapper;
 
-import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -21,7 +23,8 @@ public class ProductService {
     @Autowired
     private ProductMapper productMapper;
 
-    private static final String UPLOAD_DIR = System.getProperty("user.dir") + "/uploads/products/";
+    @Autowired
+    private AppUploadProperties uploadProperties;
 
     private static final Set<String> ALLOWED_EXTENSIONS = new HashSet<>(Arrays.asList(".jpg", ".jpeg", ".png"));
     private static final Set<String> ALLOWED_MIME_TYPES = new HashSet<>(Arrays.asList("image/jpeg", "image/png"));
@@ -79,15 +82,17 @@ public class ProductService {
             throw new RuntimeException("只支持 jpg、png 格式的图片");
         }
 
-        File dir = new File(UPLOAD_DIR);
-        if (!dir.exists()) {
-            dir.mkdirs();
+        Path productsDir = uploadProperties.productsDir();
+        try {
+            Files.createDirectories(productsDir);
+        } catch (IOException e) {
+            throw new RuntimeException("创建上传目录失败", e);
         }
 
         String newFilename = UUID.randomUUID().toString() + suffix;
 
         try {
-            File dest = new File(UPLOAD_DIR + newFilename);
+            Path dest = productsDir.resolve(newFilename);
             file.transferTo(dest);
             return "/uploads/products/" + newFilename;
         } catch (IOException e) {

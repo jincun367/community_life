@@ -24,6 +24,9 @@ spring:
             enable: true
             required: true
 
+app:
+  upload-dir: ${user.home}/deal_system_uploads
+
 jwt:
   secret: test1-jwt-secret-key-2026-this-is-a-learning-project
   expiration: 86400000
