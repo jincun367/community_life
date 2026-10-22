@@ -25,7 +25,7 @@ public class ProductService {
 
     private static final Set<String> ALLOWED_EXTENSIONS = new HashSet<>(Arrays.asList(".jpg", ".jpeg", ".png"));
     private static final Set<String> ALLOWED_MIME_TYPES = new HashSet<>(Arrays.asList("image/jpeg", "image/png"));
-    private static final long MAX_FILE_SIZE = 5 * 1024 * 1024;
+    private static final long MAX_FILE_SIZE = 100L * 1024 * 1024;
 
     public boolean publish(String title, String description, BigDecimal price, String category,
                            MultipartFile image, Integer sellerId, String contactType, String contactValue) {
@@ -61,7 +61,7 @@ public class ProductService {
 
     private String saveImage(MultipartFile file) {
         if (file.getSize() > MAX_FILE_SIZE) {
-            throw new RuntimeException("图片大小不能超过5MB");
+            throw new RuntimeException("图片大小不能超过100MB");
         }
 
         String originalFilename = file.getOriginalFilename();
