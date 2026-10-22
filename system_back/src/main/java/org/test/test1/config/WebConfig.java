@@ -7,6 +7,8 @@ import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
+import java.nio.file.Path;
+
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
 
@@ -36,11 +38,15 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        String uploadLocation = uploadProperties.uploadRoot().toUri().toString();
-        if (!uploadLocation.endsWith("/")) {
-            uploadLocation += "/";
-        }
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(uploadLocation);
+                .addResourceLocations(
+                        toFileLocation(uploadProperties.uploadRoot()),
+                        toFileLocation(uploadProperties.legacyUploadRoot())
+                );
+    }
+
+    private static String toFileLocation(Path path) {
+        String location = path.toUri().toString();
+        return location.endsWith("/") ? location : location + "/";
     }
 }

@@ -26,6 +26,7 @@ spring:
 
 app:
   upload-dir: ${user.home}/deal_system_uploads
+  legacy-upload-dir: ${user.dir}/uploads
 
 jwt:
   secret: test1-jwt-secret-key-2026-this-is-a-learning-project

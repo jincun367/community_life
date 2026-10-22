@@ -18,11 +18,22 @@ public class AppUploadProperties {
      */
     private String uploadDir = System.getProperty("user.home") + "/deal_system_uploads";
 
+    /** 改路径前落在项目目录下的旧上传目录，用于兼容历史图片 */
+    private String legacyUploadDir = System.getProperty("user.dir") + "/uploads";
+
     public Path uploadRoot() {
         return Path.of(uploadDir).toAbsolutePath().normalize();
     }
 
+    public Path legacyUploadRoot() {
+        return Path.of(legacyUploadDir).toAbsolutePath().normalize();
+    }
+
     public Path productsDir() {
         return uploadRoot().resolve("products");
+    }
+
+    public Path legacyProductsDir() {
+        return legacyUploadRoot().resolve("products");
     }
 }
