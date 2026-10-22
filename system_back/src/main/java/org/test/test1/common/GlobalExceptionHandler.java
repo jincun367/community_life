@@ -1,12 +1,14 @@
 package org.test.test1.common;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice
+@Slf4j
+@RestControllerAdvice(basePackages = "org.test.test1.controller")
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(BusinessException.class)
@@ -31,6 +33,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public Result<Void> handleUnknown(Exception e) {
+        log.error("Unhandled exception in controller", e);
         return Result.fail(500, "服务器内部错误");
     }
 }
