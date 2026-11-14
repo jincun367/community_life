@@ -44,5 +44,5 @@ server:
 
 logging:
   level:
-    root: warn
+    root: info
     org.test.test1.mapper: debug

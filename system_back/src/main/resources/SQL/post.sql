@@ -9,5 +9,5 @@ CREATE TABLE IF NOT EXISTS `post` (
     `status`        VARCHAR(20) DEFAULT '正常' COMMENT '状态：正常/已删除',
     `created_at`    DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间',
     PRIMARY KEY (`id`),
-    FOREIGN KEY (`author_id`) REFERENCES `user`(`id`)
+    INDEX `idx_author_id` (`author_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='社区帖子表';

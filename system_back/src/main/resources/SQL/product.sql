@@ -1,4 +1,3 @@
--- 创建商品表
 CREATE TABLE IF NOT EXISTS `product` (
     `id`            INT NOT NULL AUTO_INCREMENT COMMENT '商品编号',
     `title`         VARCHAR(100) NOT NULL COMMENT '商品标题',
@@ -12,8 +11,5 @@ CREATE TABLE IF NOT EXISTS `product` (
     `contact_value` VARCHAR(100) COMMENT '联系方式值',
     `created_at`    DATETIME DEFAULT CURRENT_TIMESTAMP COMMENT '发布时间',
     PRIMARY KEY (`id`),
-    FOREIGN KEY (`seller_id`) REFERENCES `user`(`id`)
+    INDEX `idx_seller_id` (`seller_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品表';
-
-ALTER TABLE product ADD COLUMN contact_type VARCHAR(20) COMMENT '联系方式类型';
-ALTER TABLE product ADD COLUMN contact_value VARCHAR(100) COMMENT '联系方式值';
