@@ -45,7 +45,7 @@ const loadProducts = async () => {
     if (res.code !== 200) {
       error.value = res.msg || "加载失败";
     }
-  } catch (err) {
+  } catch {
     error.value = "加载失败，请稍后重试";
   } finally {
     loading.value = false;
@@ -91,62 +91,78 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page-container">
-    <div class="page-header">
-      <h1>生活集市</h1>
-      <button class="retry-btn" v-if="error" @click="loadProducts">重新加载</button>
+  <section class="page">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">生活集市</h1>
+        <p class="page-sub">摊位都亮着灯，挑件合眼缘的带走。</p>
+      </div>
+      <button class="btn btn-ghost btn-sm" v-if="error" @click="loadProducts">重新加载</button>
     </div>
 
-    <div class="filter-bar" v-if="!loading && !error && products.length > 0">
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input
-          v-model="searchKeyword"
-          type="text"
-          placeholder="搜索商品名称..."
-          class="search-input"
-        />
-        <span class="clear-icon" v-if="searchKeyword" @click="clearSearch">✕</span>
+    <template v-if="!loading && !error && products.length > 0">
+      <div class="filter-bar">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input
+            v-model="searchKeyword"
+            type="text"
+            placeholder="搜索好物名称..."
+            aria-label="搜索商品名称"
+          />
+          <button
+            v-if="searchKeyword"
+            type="button"
+            class="clear-search"
+            aria-label="清空搜索"
+            @click="clearSearch"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="chip-row" role="group" aria-label="商品分类">
+          <button
+            v-for="cat in categories"
+            :key="cat"
+            type="button"
+            class="chip"
+            :class="{ active: activeCategory === cat }"
+            @click="selectCategory(cat)"
+          >
+            {{ cat }}
+          </button>
+        </div>
       </div>
-      <div class="category-bar">
-        <button
-          v-for="cat in categories"
-          :key="cat"
-          class="category-btn"
-          :class="{ active: activeCategory === cat }"
-          @click="selectCategory(cat)"
-        >
-          {{ cat }}
-        </button>
-      </div>
-    </div>
 
-    <div class="result-info" v-if="!loading && !error && products.length > 0">
-      共 <span class="count">{{ filteredProducts.length }}</span> 件商品
-      <span v-if="activeCategory !== '全部' || searchKeyword">（已筛选）</span>
-    </div>
+      <p class="result-info">
+        共 <span class="count">{{ filteredProducts.length }}</span> 件好物
+        <span v-if="activeCategory !== '全部' || searchKeyword">（已筛选）</span>
+      </p>
+    </template>
 
     <div class="goods-list" v-if="!loading && !error && filteredProducts.length > 0">
-      <div class="goods-card" v-for="product in filteredProducts" :key="product.id">
+      <article class="goods-card" v-for="product in filteredProducts" :key="product.id">
         <div class="card-image">
-          <img
-            v-lazy="getImageUrl(product.imageUrl)"
-            :alt="product.title"
-          />
+          <img v-lazy="getImageUrl(product.imageUrl)" :alt="product.title" />
           <span class="category-tag" v-if="product.category">{{ product.category }}</span>
         </div>
         <div class="card-body">
-          <h3 class="card-title">{{ product.title }}</h3>
+          <h3 class="card-title" :title="product.title">{{ product.title }}</h3>
           <p class="card-price">￥{{ formatPrice(product.price) }}</p>
           <div class="card-contact">
             <button
               v-if="product.contactType"
+              type="button"
               class="contact-toggle"
+              :aria-expanded="!!expandedContacts[product.id]"
               @click.stop="toggleContact(product.id)"
             >
-              <span>{{ contactIcon(product.contactType) }}</span>
-              <span>查看联系方式</span>
-              <span class="arrow" :class="{ open: expandedContacts[product.id] }">▾</span>
+              <span aria-hidden="true">{{ contactIcon(product.contactType) }}</span>
+              <span>{{ expandedContacts[product.id] ? "收起联系方式" : "查看联系方式" }}</span>
+              <span class="arrow" :class="{ open: expandedContacts[product.id] }" aria-hidden="true">▾</span>
             </button>
             <div
               v-if="product.contactType && expandedContacts[product.id]"
@@ -155,201 +171,123 @@ onMounted(() => {
               <span class="contact-type">{{ product.contactType }}</span>
               <span class="contact-value">{{ product.contactValue }}</span>
             </div>
-            <div v-if="!product.contactType" class="no-contact">
-              <span>未留联系方式</span>
-            </div>
+            <div v-if="!product.contactType" class="no-contact">未留联系方式</div>
           </div>
           <button
             v-if="userStore.userInfo?.role === 'admin' || product.sellerId === userStore.userInfo?.id"
-            class="btn-delete"
+            type="button"
+            class="btn btn-danger btn-sm btn-delete"
             @click.stop="handleDelete(product)"
           >
             删除
           </button>
         </div>
-      </div>
+      </article>
     </div>
 
-    <div class="skeleton-list" v-if="loading">
+    <div class="goods-list" v-if="loading" aria-hidden="true">
       <div class="skeleton-card" v-for="n in 6" :key="n">
-        <div class="skeleton-image"></div>
+        <div class="skeleton skeleton-image"></div>
         <div class="skeleton-body">
-          <div class="skeleton-line skeleton-title"></div>
-          <div class="skeleton-line skeleton-price"></div>
+          <div class="skeleton skeleton-line skeleton-title"></div>
+          <div class="skeleton skeleton-line skeleton-price"></div>
         </div>
       </div>
     </div>
 
-    <div class="empty-state" v-if="!loading && !error && products.length === 0">
-      <div class="empty-icon">📦</div>
-      <p>还没有商品，快去发布第一个吧！</p>
-      <router-link to="/publish" class="go-publish-btn">去发布</router-link>
+    <div class="state" v-if="!loading && !error && products.length === 0">
+      <div class="empty-lantern" aria-hidden="true">🏮</div>
+      <p class="state-title">集市还没开张</p>
+      <p class="state-desc">发布第一件闲置好物，让摊位亮起来。</p>
+      <router-link to="/publish" class="btn btn-primary">去发布好物</router-link>
     </div>
 
-    <div class="empty-state" v-if="!loading && !error && products.length > 0 && filteredProducts.length === 0">
-      <div class="empty-icon">🔍</div>
-      <p>没有找到匹配的商品</p>
-      <p class="empty-hint">尝试更换筛选条件或搜索关键词</p>
+    <div class="state" v-if="!loading && !error && products.length > 0 && filteredProducts.length === 0">
+      <div class="empty-lantern" aria-hidden="true">🔍</div>
+      <p class="state-title">没有找到匹配的好物</p>
+      <p class="state-desc">换个关键词，或切回「全部」分类看看。</p>
+      <button type="button" class="btn btn-ghost" @click="clearSearch(); selectCategory('全部')">
+        清除筛选
+      </button>
     </div>
 
-    <div class="error-state" v-if="!loading && error">
-      <p>{{ error }}</p>
+    <div class="state" v-if="!loading && error">
+      <p class="state-title error-title">{{ error }}</p>
+      <p class="state-desc">检查一下网络或后端服务，再试一次。</p>
+      <button type="button" class="btn btn-primary" @click="loadProducts">重新加载</button>
     </div>
   </section>
 </template>
 
 <style scoped>
-.page-container {
-  padding: 60px;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  margin-bottom: 30px;
-}
-
-.page-header h1 {
-  margin: 0;
-  color: #E6EDF3;
-}
-
-.retry-btn {
-  padding: 6px 16px;
-  background: #4D6BFE;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.retry-btn:hover {
-  background: #3D5BEE;
-}
-
 .filter-bar {
-  margin-bottom: 20px;
-}
-
-.search-box {
   display: flex;
-  align-items: center;
-  max-width: 420px;
-  margin-bottom: 16px;
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 25px;
-  padding: 0 16px;
-  transition: border-color 0.2s;
-}
-
-.search-box:focus-within {
-  border-color: #4D6BFE;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
 .search-icon {
-  font-size: 16px;
-  margin-right: 8px;
   flex-shrink: 0;
-}
-
-.search-input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  padding: 10px 0;
   font-size: 14px;
-  color: #E6EDF3;
-  outline: none;
-}
-
-.search-input::placeholder {
-  color: #6E7681;
-}
-
-.clear-icon {
-  font-size: 14px;
-  color: #8B949E;
-  cursor: pointer;
-  padding: 4px;
-  flex-shrink: 0;
-  transition: color 0.2s;
-}
-
-.clear-icon:hover {
-  color: #F85149;
-}
-
-.category-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.category-btn {
-  padding: 6px 18px;
-  border: 1px solid #30363D;
-  border-radius: 20px;
-  background: #161B22;
-  color: #8B949E;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
-}
-
-.category-btn:hover {
-  border-color: #4D6BFE;
-  color: #4D6BFE;
-}
-
-.category-btn.active {
-  background: #4D6BFE;
-  border-color: #4D6BFE;
-  color: #fff;
+  opacity: 0.8;
 }
 
 .result-info {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   font-size: 13px;
-  color: #8B949E;
+  color: var(--muted);
 }
 
 .result-info .count {
-  color: #4D6BFE;
-  font-weight: bold;
+  color: var(--orange-bright);
+  font-weight: 700;
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
 
 .goods-list {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 25px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
 
 .goods-card {
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
-  cursor: pointer;
+  transition: border-color 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+}
+
+/* 摊位门头 */
+.goods-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--orange);
+  opacity: 0.75;
+  z-index: 1;
 }
 
 .goods-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-  background: #1C2333;
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  transform: translateY(-3px);
 }
 
 .card-image {
   position: relative;
   width: 100%;
-  height: 200px;
+  aspect-ratio: 16 / 10;
   overflow: hidden;
-  background: #0D1117;
+  background: var(--well);
 }
 
 .card-image img {
@@ -358,39 +296,55 @@ onMounted(() => {
   object-fit: cover;
 }
 
+img.lazy-placeholder {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: var(--well);
+}
+
+img.lazy-loaded {
+  opacity: 1;
+}
+
 .category-tag {
   position: absolute;
   top: 10px;
   left: 10px;
-  padding: 4px 10px;
-  background: rgba(0, 0, 0, 0.7);
-  color: #E6EDF3;
+  padding: 3px 10px;
+  background: rgba(10, 16, 25, 0.82);
+  border: 1px solid var(--line);
+  color: var(--orange-bright);
   font-size: 12px;
-  border-radius: 4px;
+  border-radius: 999px;
 }
 
 .card-body {
-  padding: 15px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
 }
 
 .card-title {
   font-size: 15px;
-  color: #E6EDF3;
-  margin: 0 0 8px 0;
+  font-weight: 600;
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 .card-price {
-  font-size: 18px;
-  font-weight: bold;
-  color: #F85149;
-  margin: 0 0 12px 0;
+  margin: 6px 0 12px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--orange);
+  font-variant-numeric: tabular-nums;
 }
 
 .card-contact {
-  border-top: 1px solid #30363D;
+  border-top: 1px solid var(--line);
   padding-top: 10px;
 }
 
@@ -399,23 +353,23 @@ onMounted(() => {
   align-items: center;
   gap: 6px;
   width: 100%;
-  padding: 8px 0;
+  padding: 6px 0;
   background: none;
   border: none;
-  color: #8B949E;
+  color: var(--muted);
   font-size: 13px;
-  cursor: pointer;
-  transition: color 0.2s;
+  text-align: left;
+  transition: color 0.15s ease;
 }
 
 .contact-toggle:hover {
-  color: #4D6BFE;
+  color: var(--orange-bright);
 }
 
 .arrow {
   margin-left: auto;
-  transition: transform 0.3s;
   font-size: 12px;
+  transition: transform 0.2s ease;
 }
 
 .arrow.open {
@@ -426,80 +380,60 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   margin-top: 4px;
-  background: rgba(77, 107, 254, 0.1);
-  border-radius: 6px;
-  animation: slideDown 0.3s ease;
+  background: var(--orange-soft);
+  border-radius: 8px;
 }
 
 .contact-type {
   font-size: 12px;
-  color: #4D6BFE;
-  font-weight: 500;
-  padding: 2px 8px;
-  background: rgba(77, 107, 254, 0.15);
-  border-radius: 4px;
+  font-weight: 600;
+  color: var(--orange-bright);
+  white-space: nowrap;
 }
 
 .contact-value {
   font-size: 13px;
-  color: #E6EDF3;
+  color: var(--text);
   word-break: break-all;
 }
 
 .no-contact {
-  padding: 8px 0;
+  padding: 6px 0;
   font-size: 13px;
-  color: #6E7681;
+  color: var(--faint);
 }
 
-@keyframes slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.skeleton-list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 25px;
+.btn-delete {
+  margin-top: 12px;
+  align-self: flex-start;
 }
 
 .skeleton-card {
-  background: #161B22;
-  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   overflow: hidden;
 }
 
 .skeleton-image {
   width: 100%;
-  height: 200px;
-  background: linear-gradient(90deg, #1C2333 25%, #21262D 50%, #1C2333 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  aspect-ratio: 16 / 10;
+  border-radius: 0;
 }
 
 .skeleton-body {
-  padding: 15px;
+  padding: 16px;
 }
 
 .skeleton-line {
-  height: 16px;
-  background: linear-gradient(90deg, #1C2333 25%, #21262D 50%, #1C2333 75%);
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-  border-radius: 4px;
+  height: 14px;
 }
 
 .skeleton-title {
   width: 70%;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .skeleton-price {
@@ -507,84 +441,29 @@ onMounted(() => {
   height: 20px;
 }
 
-@keyframes shimmer {
-  0% {
-    background-position: 200% 0;
+.empty-lantern {
+  font-size: 44px;
+  margin-bottom: 14px;
+  filter: saturate(0.85);
+}
+
+.error-title {
+  color: var(--red);
+}
+
+@media (max-width: 1000px) {
+  .goods-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  100% {
-    background-position: -200% 0;
+}
+
+@media (max-width: 600px) {
+  .goods-list {
+    grid-template-columns: 1fr;
   }
-}
 
-.empty-state {
-  text-align: center;
-  padding: 80px 20px;
-  color: #8B949E;
-}
-
-.empty-icon {
-  font-size: 60px;
-  margin-bottom: 16px;
-}
-
-.empty-state p {
-  font-size: 16px;
-  margin-bottom: 20px;
-}
-
-.empty-hint {
-  font-size: 13px !important;
-  color: #6E7681;
-  margin-top: -12px;
-}
-
-.go-publish-btn {
-  display: inline-block;
-  padding: 10px 24px;
-  background: #4D6BFE;
-  color: white;
-  text-decoration: none;
-  border-radius: 6px;
-  font-size: 14px;
-  transition: background 0.2s;
-}
-
-.go-publish-btn:hover {
-  background: #3D5BEE;
-}
-
-.error-state {
-  text-align: center;
-  padding: 60px 20px;
-  color: #F85149;
-  font-size: 15px;
-}
-
-.btn-delete {
-  margin-top: 10px;
-  padding: 6px 16px;
-  background: #F85149;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 13px;
-  transition: background 0.2s;
-}
-
-.btn-delete:hover {
-  background: #da3633;
-}
-</style>
-
-<style>
-img.lazy-placeholder {
-  opacity: 0;
-  transition: opacity 0.4s ease;
-  background: #f0f0f0;
-}
-
-img.lazy-loaded {
-  opacity: 1;
+  .search-box {
+    max-width: none;
+  }
 }
 </style>

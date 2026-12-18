@@ -242,14 +242,14 @@ const formatTime = (timeStr) => {
 
 const categoryColor = (cat) => {
   const map = {
-    "好物分享": "#e67e22",
-    "失物招领": "#e74c3c",
-    "闲聊专区": "#3498db",
-    "学习交流": "#2ecc71",
-    "活动通知": "#9b59b6",
-    "求助问答": "#1abc9c",
+    "好物分享": "#f2994a",
+    "失物招领": "#e5675c",
+    "闲聊专区": "#7fb3e8",
+    "学习交流": "#3ec6a5",
+    "活动通知": "#c79be8",
+    "求助问答": "#e8b04a",
   };
-  return map[cat] || "#999";
+  return map[cat] || "#9aa7b8";
 };
 
 onMounted(() => {
@@ -258,159 +258,207 @@ onMounted(() => {
 </script>
 
 <template>
-  <section class="page-container">
-    <div class="page-header">
-      <h1>社交圈</h1>
-      <div class="header-actions">
-        <button class="retry-btn" v-if="error" @click="loadPosts">重新加载</button>
-        <button class="publish-btn" @click="openPublishModal">+ 发布帖子</button>
+  <section class="page page--narrow">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">社交圈</h1>
+        <p class="page-sub">街坊夜话，分享此刻的校园与社区。</p>
       </div>
-    </div>
-
-    <div class="filter-bar" v-if="!loading && !error && posts.length > 0">
-      <div class="search-box">
-        <span class="search-icon">🔍</span>
-        <input
-          v-model="searchKeyword"
-          type="text"
-          placeholder="搜索帖子标题或内容..."
-          class="search-input"
-        />
-        <span class="clear-icon" v-if="searchKeyword" @click="clearSearch">✕</span>
-      </div>
-      <div class="category-bar">
-        <button
-          v-for="cat in categories"
-          :key="cat"
-          class="category-btn"
-          :class="{ active: activeCategory === cat }"
-          @click="selectCategory(cat)"
-        >
-          {{ cat }}
+      <div class="head-actions">
+        <button type="button" class="btn btn-ghost btn-sm" v-if="error" @click="loadPosts">
+          重新加载
         </button>
+        <button type="button" class="btn btn-primary" @click="openPublishModal">发布帖子</button>
       </div>
     </div>
 
-    <div class="result-info" v-if="!loading && !error && posts.length > 0">
-      共 <span class="count">{{ filteredPosts.length }}</span> 条帖子
-      <span v-if="activeCategory !== '全部' || searchKeyword">（已筛选）</span>
-    </div>
+    <template v-if="!loading && !error && posts.length > 0">
+      <div class="filter-bar">
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+          </svg>
+          <input
+            v-model="searchKeyword"
+            type="text"
+            placeholder="搜索帖子标题或内容..."
+            aria-label="搜索帖子"
+          />
+          <button
+            v-if="searchKeyword"
+            type="button"
+            class="clear-search"
+            aria-label="清空搜索"
+            @click="clearSearch"
+          >
+            ✕
+          </button>
+        </div>
+        <div class="chip-row" role="group" aria-label="帖子分类">
+          <button
+            v-for="cat in categories"
+            :key="cat"
+            type="button"
+            class="chip"
+            :class="{ active: activeCategory === cat }"
+            @click="selectCategory(cat)"
+          >
+            {{ cat }}
+          </button>
+        </div>
+      </div>
+
+      <p class="result-info">
+        共 <span class="count">{{ filteredPosts.length }}</span> 条帖子
+        <span v-if="activeCategory !== '全部' || searchKeyword">（已筛选）</span>
+      </p>
+    </template>
 
     <div class="post-list" v-if="!loading && !error && filteredPosts.length > 0">
-      <div class="post-card" v-for="post in filteredPosts" :key="post.id" @click="openDetail(post)">
-        <div class="card-header">
-          <div class="author-info">
-            <span class="author-avatar">{{ post.authorName?.charAt(0) || "匿" }}</span>
-            <span class="author-name">{{ post.authorName || "匿名用户" }}</span>
-          </div>
-          <div class="card-meta">
-            <span class="category-tag" :style="{ background: categoryColor(post.category) }">
+      <article
+        class="post-card"
+        v-for="post in filteredPosts"
+        :key="post.id"
+        tabindex="0"
+        role="button"
+        @click="openDetail(post)"
+        @keydown.enter="openDetail(post)"
+      >
+        <span class="author-avatar">{{ post.authorName?.charAt(0) || "匿" }}</span>
+        <div class="post-main">
+          <div class="card-header">
+            <div class="card-meta">
+              <span class="author-name">{{ post.authorName || "匿名用户" }}</span>
+              <span class="time-text">{{ formatTime(post.createdAt) }}</span>
+            </div>
+            <span
+              v-if="post.category"
+              class="category-tag"
+              :style="{ background: categoryColor(post.category) }"
+            >
               {{ post.category }}
             </span>
-            <span class="time-text">{{ formatTime(post.createdAt) }}</span>
           </div>
-        </div>
-        <div class="card-body">
           <h3 class="card-title">{{ post.title }}</h3>
           <p class="card-content">{{ post.content }}</p>
+          <div class="card-footer">
+            <button
+              type="button"
+              class="action-btn like-btn"
+              :class="{ liked: post.liked }"
+              :aria-pressed="!!post.liked"
+              @click.stop="handleLike(post)"
+            >
+              <span aria-hidden="true">❤️</span>
+              <span>{{ post.likeCount || 0 }}</span>
+            </button>
+            <button
+              type="button"
+              class="action-btn comment-btn"
+              @click.stop="openDetail(post); focusCommentInput()"
+            >
+              <span aria-hidden="true">💬</span>
+              <span>{{ post.commentCount || 0 }}</span>
+            </button>
+            <button
+              v-if="post.authorId === userStore.userInfo?.id || userStore.userInfo?.role === 'admin'"
+              type="button"
+              class="btn btn-danger btn-sm btn-delete"
+              @click.stop="handleDelete(post)"
+            >
+              删除
+            </button>
+          </div>
         </div>
-        <div class="card-footer">
-          <button class="action-btn" :class="{ liked: post.liked }" @click.stop="handleLike(post)">
-            <span>❤️</span>
-            <span>{{ post.likeCount || 0 }}</span>
-          </button>
-          <button class="action-btn comment-btn" @click.stop="openDetail(post); focusCommentInput()">
-            <span>💬</span>
-            <span>{{ post.commentCount || 0 }}</span>
-          </button>
-          <button
-            v-if="post.authorId === userStore.userInfo?.id || userStore.userInfo?.role === 'admin'"
-            class="btn-delete"
-            @click.stop="handleDelete(post)"
-          >
-            删除
-          </button>
-        </div>
-      </div>
+      </article>
     </div>
 
-    <div class="skeleton-list" v-if="loading">
+    <div class="post-list" v-if="loading" aria-hidden="true">
       <div class="skeleton-card" v-for="n in 4" :key="n">
-        <div class="skeleton-header">
-          <div class="skeleton-avatar"></div>
-          <div class="skeleton-line skeleton-name"></div>
+        <div class="skeleton skeleton-avatar"></div>
+        <div class="skeleton-body">
+          <div class="skeleton skeleton-line skeleton-name"></div>
+          <div class="skeleton skeleton-line skeleton-title"></div>
+          <div class="skeleton skeleton-line skeleton-content"></div>
         </div>
-        <div class="skeleton-line skeleton-title"></div>
-        <div class="skeleton-line skeleton-content"></div>
       </div>
     </div>
 
-    <div class="empty-state" v-if="!loading && !error && posts.length === 0">
-      <div class="empty-icon">💬</div>
-      <p>还没有帖子，快来发布第一条吧！</p>
-      <button class="go-publish-btn" @click="openPublishModal">去发布</button>
+    <div class="state" v-if="!loading && !error && posts.length === 0">
+      <p class="state-title">广场上还很安静</p>
+      <p class="state-desc">发第一条帖子，和街坊们打个招呼。</p>
+      <button type="button" class="btn btn-primary" @click="openPublishModal">发布帖子</button>
     </div>
 
-    <div class="empty-state" v-if="!loading && !error && posts.length > 0 && filteredPosts.length === 0">
-      <div class="empty-icon">🔍</div>
-      <p>没有找到匹配的帖子</p>
-      <p class="empty-hint">尝试更换筛选条件或搜索关键词</p>
+    <div class="state" v-if="!loading && !error && posts.length > 0 && filteredPosts.length === 0">
+      <p class="state-title">没有找到匹配的帖子</p>
+      <p class="state-desc">换个关键词，或切回「全部」分类看看。</p>
+      <button type="button" class="btn btn-ghost" @click="clearSearch(); selectCategory('全部')">
+        清除筛选
+      </button>
     </div>
 
-    <div class="error-state" v-if="!loading && error">
-      <p>{{ error }}</p>
+    <div class="state" v-if="!loading && error">
+      <p class="state-title error-title">{{ error }}</p>
+      <p class="state-desc">检查一下网络或后端服务，再试一次。</p>
+      <button type="button" class="btn btn-primary" @click="loadPosts">重新加载</button>
     </div>
 
-    <div class="modal-overlay" v-if="showPublishModal" @click.self="closePublishModal">
-      <div class="modal-content">
-        <div class="modal-header">
+    <!-- 发布帖子 -->
+    <div class="modal-backdrop" v-if="showPublishModal" @click.self="closePublishModal">
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-label="发布帖子">
+        <div class="modal-head">
           <h2>发布帖子</h2>
-          <button class="modal-close" @click="closePublishModal">✕</button>
+          <button type="button" class="modal-close" aria-label="关闭" @click="closePublishModal">✕</button>
         </div>
         <div class="modal-body">
-          <div class="form-group">
-            <label>帖子标题 <span class="required">*</span></label>
+          <div class="form-field">
+            <label>帖子标题 <span class="req">*</span></label>
             <input
               v-model="publishForm.title"
               type="text"
-              placeholder="请输入帖子标题"
+              class="control"
+              placeholder="起个吸引街坊的标题"
               maxlength="200"
             />
           </div>
-          <div class="form-group">
+          <div class="form-field">
             <label>帖子内容</label>
             <textarea
               v-model="publishForm.content"
+              class="control"
               placeholder="分享你的想法..."
               rows="5"
             ></textarea>
           </div>
-          <div class="form-group">
+          <div class="form-field">
             <label>帖子分类</label>
-            <select v-model="publishForm.category">
+            <select v-model="publishForm.category" class="control">
               <option value="">请选择分类</option>
               <option v-for="cat in categories.slice(1)" :key="cat" :value="cat">
                 {{ cat }}
               </option>
             </select>
           </div>
-          <p class="error-msg" v-if="publishError">{{ publishError }}</p>
-          <p class="success-msg" v-if="publishSuccess">{{ publishSuccess }}</p>
+          <p class="note note-error" v-if="publishError">{{ publishError }}</p>
+          <p class="note note-success" v-if="publishSuccess">{{ publishSuccess }}</p>
         </div>
-        <div class="modal-footer">
-          <button class="btn-cancel" @click="closePublishModal">取消</button>
-          <button class="btn-submit" @click="handlePublish" :disabled="publishing">
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" @click="closePublishModal">取消</button>
+          <button type="button" class="btn btn-primary" @click="handlePublish" :disabled="publishing">
             {{ publishing ? "发布中..." : "发布帖子" }}
           </button>
         </div>
       </div>
     </div>
 
-    <div class="modal-overlay" v-if="showDetailModal" @click.self="closeDetail">
-      <div class="modal-content detail-modal" v-if="detailPost">
-        <div class="modal-header">
+    <!-- 帖子详情 -->
+    <div class="modal-backdrop" v-if="showDetailModal" @click.self="closeDetail">
+      <div class="modal-panel detail-modal" role="dialog" aria-modal="true" aria-label="帖子详情" v-if="detailPost">
+        <div class="modal-head">
           <h2>{{ detailPost.title }}</h2>
-          <button class="modal-close" @click="closeDetail">✕</button>
+          <button type="button" class="modal-close" aria-label="关闭" @click="closeDetail">✕</button>
         </div>
         <div class="modal-body">
           <div class="detail-author">
@@ -419,7 +467,11 @@ onMounted(() => {
               <span class="author-name">{{ detailPost.authorName || "匿名用户" }}</span>
               <span class="time-text">{{ formatTime(detailPost.createdAt) }}</span>
             </div>
-            <span class="category-tag" :style="{ background: categoryColor(detailPost.category) }">
+            <span
+              v-if="detailPost.category"
+              class="category-tag"
+              :style="{ background: categoryColor(detailPost.category) }"
+            >
               {{ detailPost.category }}
             </span>
           </div>
@@ -432,7 +484,7 @@ onMounted(() => {
               <textarea
                 ref="commentTextareaRef"
                 v-model="commentInput"
-                class="comment-textarea"
+                class="control comment-textarea"
                 placeholder="写下你的评论..."
                 rows="2"
                 maxlength="500"
@@ -440,7 +492,8 @@ onMounted(() => {
               <div class="comment-input-footer">
                 <span class="comment-count">{{ commentInput.length }}/500</span>
                 <button
-                  class="btn-submit-comment"
+                  type="button"
+                  class="btn btn-primary btn-sm"
                   @click="handlePublishComment"
                   :disabled="!commentInput.trim() || commentSubmitting"
                 >
@@ -450,9 +503,9 @@ onMounted(() => {
             </div>
 
             <div class="comment-list">
-              <div class="comment-list-title">全部评论 ({{ comments.length }})</div>
+              <div class="comment-list-title">全部评论（{{ comments.length }}）</div>
               <div v-if="comments.length === 0" class="comment-empty">
-                暂无评论，快来抢沙发吧~
+                还没有评论，来说说你的看法。
               </div>
               <div class="comment-item" v-for="c in comments" :key="c.id">
                 <div class="comment-avatar">{{ c.username?.charAt(0) || "匿" }}</div>
@@ -465,6 +518,7 @@ onMounted(() => {
                 </div>
                 <button
                   v-if="c.userId === userStore.userInfo?.id || userStore.userInfo?.role === 'admin'"
+                  type="button"
                   class="comment-del"
                   @click="handleDeleteComment(c)"
                 >
@@ -474,24 +528,32 @@ onMounted(() => {
             </div>
           </div>
         </div>
-        <div class="modal-footer">
+        <div class="modal-foot">
           <div class="detail-actions">
-            <button class="action-btn" :class="{ liked: detailPost.liked }" @click="handleLike(detailPost)">
-              <span>❤️</span>
+            <button
+              type="button"
+              class="action-btn like-btn"
+              :class="{ liked: detailPost.liked }"
+              :aria-pressed="!!detailPost.liked"
+              @click="handleLike(detailPost)"
+            >
+              <span aria-hidden="true">❤️</span>
               <span>{{ detailPost.likeCount || 0 }}</span>
             </button>
-            <button class="action-btn comment-btn" @click="focusCommentInput()">
-              <span>💬</span>
+            <button type="button" class="action-btn comment-btn" @click="focusCommentInput()">
+              <span aria-hidden="true">💬</span>
               <span>{{ detailPost.commentCount || 0 }}</span>
             </button>
           </div>
           <button
             v-if="detailPost.authorId === userStore.userInfo?.id || userStore.userInfo?.role === 'admin'"
-            class="btn-delete"
+            type="button"
+            class="btn btn-danger btn-sm"
             @click="handleDelete(detailPost)"
           >
-            删除
+            删除帖子
           </button>
+          <button type="button" class="btn btn-ghost" @click="closeDetail">关闭</button>
         </div>
       </div>
     </div>
@@ -499,578 +561,234 @@ onMounted(() => {
 </template>
 
 <style scoped>
-.page-container {
-  padding: 60px;
-}
-
-.page-header {
+.head-actions {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 30px;
-}
-
-.page-header h1 {
-  margin: 0;
-  color: #E6EDF3;
-}
-
-.header-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.retry-btn {
-  padding: 6px 16px;
-  background: #4D6BFE;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.retry-btn:hover {
-  background: #3D5BEE;
-}
-
-.publish-btn {
-  padding: 8px 20px;
-  background: #3FB950;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-  transition: background 0.2s;
-}
-
-.publish-btn:hover {
-  background: #2ea043;
-}
-
-.filter-bar {
-  margin-bottom: 20px;
-}
-
-.search-box {
-  display: flex;
-  align-items: center;
-  max-width: 420px;
-  margin-bottom: 16px;
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 25px;
-  padding: 0 16px;
-  transition: border-color 0.2s;
-}
-
-.search-box:focus-within {
-  border-color: #4D6BFE;
-}
-
-.search-icon {
-  font-size: 16px;
-  margin-right: 8px;
-  flex-shrink: 0;
-}
-
-.search-input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  padding: 10px 0;
-  font-size: 14px;
-  color: #E6EDF3;
-  outline: none;
-}
-
-.search-input::placeholder {
-  color: #6E7681;
-}
-
-.clear-icon {
-  font-size: 14px;
-  color: #8B949E;
-  cursor: pointer;
-  padding: 4px;
-  flex-shrink: 0;
-  transition: color 0.2s;
-}
-
-.clear-icon:hover {
-  color: #F85149;
-}
-
-.category-bar {
-  display: flex;
-  flex-wrap: wrap;
   gap: 10px;
 }
 
-.category-btn {
-  padding: 6px 18px;
-  border: 1px solid #30363D;
-  border-radius: 20px;
-  background: #161B22;
-  color: #8B949E;
-  font-size: 13px;
-  cursor: pointer;
-  transition: all 0.2s;
-  white-space: nowrap;
+.filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 18px;
 }
 
-.category-btn:hover {
-  border-color: #4D6BFE;
-  color: #4D6BFE;
-}
-
-.category-btn.active {
-  background: #4D6BFE;
-  border-color: #4D6BFE;
-  color: #fff;
+.search-icon {
+  flex-shrink: 0;
+  font-size: 14px;
+  opacity: 0.8;
 }
 
 .result-info {
-  margin-bottom: 20px;
+  margin-bottom: 18px;
   font-size: 13px;
-  color: #8B949E;
+  color: var(--muted);
 }
 
 .result-info .count {
-  color: #4D6BFE;
-  font-weight: bold;
+  color: var(--orange-bright);
+  font-weight: 700;
   font-size: 15px;
+  font-variant-numeric: tabular-nums;
 }
 
 .post-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .post-card {
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 12px;
-  padding: 24px;
+  display: flex;
+  gap: 16px;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: box-shadow 0.2s, transform 0.2s, background 0.2s;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
-.post-card:hover {
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-  transform: translateY(-2px);
-  background: #1C2333;
+.post-card:hover,
+.post-card:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+.author-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--orange-soft);
+  border: 1px solid rgba(242, 153, 74, 0.4);
+  color: var(--orange-bright);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.post-main {
+  flex: 1;
+  min-width: 0;
 }
 
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 14px;
-}
-
-.author-info {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.author-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: #4D6BFE;
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-  font-size: 15px;
-  flex-shrink: 0;
-}
-
-.author-name {
-  font-size: 14px;
-  color: #E6EDF3;
-  font-weight: 500;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
 .card-meta {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
+  min-width: 0;
 }
 
-.category-tag {
-  padding: 2px 10px;
-  border-radius: 10px;
-  color: white;
-  font-size: 12px;
-  font-weight: 500;
+.author-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .time-text {
   font-size: 12px;
-  color: #6E7681;
+  color: var(--faint);
+  white-space: nowrap;
 }
 
-.card-body {
-  margin-bottom: 14px;
+.category-tag {
+  padding: 2px 10px;
+  border-radius: 6px;
+  color: #0e1420;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .card-title {
-  font-size: 17px;
-  color: #E6EDF3;
-  margin: 0 0 8px 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
 }
 
 .card-content {
   font-size: 14px;
-  color: #8B949E;
-  margin: 0;
-  line-height: 1.6;
+  color: var(--muted);
+  line-height: 1.7;
   display: -webkit-box;
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-word;
 }
 
 .card-footer {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 10px;
+  margin-top: 14px;
   padding-top: 12px;
-  border-top: 1px solid #30363D;
+  border-top: 1px solid var(--line);
 }
 
 .action-btn {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 4px 12px;
-  border: none;
-  background: #1C2333;
-  border-radius: 16px;
-  cursor: pointer;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
   font-size: 13px;
-  color: #8B949E;
-  transition: all 0.2s;
+  font-variant-numeric: tabular-nums;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.action-btn:hover {
-  background: rgba(248, 81, 73, 0.15);
-  color: #F85149;
-}
-
-.action-btn.liked {
-  background: rgba(248, 81, 73, 0.15);
-  color: #F85149;
-}
-
-.comment-btn {
-  cursor: pointer;
+.like-btn:hover,
+.like-btn.liked {
+  color: var(--orange-bright);
+  background: var(--orange-soft);
+  border-color: rgba(242, 153, 74, 0.4);
 }
 
 .comment-btn:hover {
-  background: rgba(77, 107, 254, 0.15);
-  color: #4D6BFE;
+  color: var(--teal);
+  background: var(--teal-soft);
+  border-color: rgba(62, 198, 165, 0.4);
 }
 
-.skeleton-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.btn-delete {
+  margin-left: auto;
 }
 
 .skeleton-card {
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 12px;
-  padding: 24px;
-}
-
-.skeleton-header {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 16px;
+  gap: 16px;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 .skeleton-avatar {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: #1C2333;
-  animation: shimmer 1.5s infinite;
+  flex-shrink: 0;
+}
+
+.skeleton-body {
+  flex: 1;
 }
 
 .skeleton-line {
   height: 14px;
-  border-radius: 4px;
-  background: #1C2333;
-  animation: shimmer 1.5s infinite;
+  margin-bottom: 10px;
 }
 
 .skeleton-name {
-  width: 80px;
+  width: 100px;
 }
 
 .skeleton-title {
   width: 60%;
-  margin-bottom: 10px;
   height: 18px;
 }
 
 .skeleton-content {
-  width: 90%;
-  height: 14px;
+  width: 92%;
+  margin-bottom: 0;
 }
 
-@keyframes shimmer {
-  0% { opacity: 1; }
-  50% { opacity: 0.4; }
-  100% { opacity: 1; }
+.error-title {
+  color: var(--red);
 }
 
-.empty-state {
-  text-align: center;
-  padding: 80px 20px;
-  color: #8B949E;
-}
-
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.empty-hint {
-  font-size: 13px;
-  color: #6E7681;
-}
-
-.go-publish-btn {
-  margin-top: 16px;
-  padding: 10px 24px;
-  background: #4D6BFE;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.go-publish-btn:hover {
-  background: #3D5BEE;
-}
-
-.error-state {
-  text-align: center;
-  padding: 60px;
-  color: #F85149;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 16px;
-  width: 560px;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px;
-  border-bottom: 1px solid #30363D;
-}
-
-.modal-header h2 {
-  margin: 0;
-  font-size: 18px;
-  color: #E6EDF3;
-}
-
-.modal-close {
-  width: 32px;
-  height: 32px;
-  border: none;
-  background: #1C2333;
-  border-radius: 50%;
-  font-size: 14px;
-  color: #8B949E;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all 0.2s;
-}
-
-.modal-close:hover {
-  background: #F85149;
-  color: white;
-}
-
-.modal-body {
-  padding: 24px;
-}
-
-.form-group {
-  margin-bottom: 20px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 14px;
-  color: #E6EDF3;
-  font-weight: 500;
-}
-
-.required {
-  color: #F85149;
-}
-
-.form-group input,
-.form-group textarea,
-.form-group select {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid #30363D;
-  border-radius: 8px;
-  font-size: 14px;
-  color: #E6EDF3;
-  outline: none;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-  background: #0D1117;
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-  border-color: #4D6BFE;
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: #6E7681;
-}
-
-.form-group textarea {
-  resize: vertical;
-  font-family: inherit;
-}
-
-.form-group select {
-  color: #E6EDF3;
-}
-
-.form-group select option {
-  background: #161B22;
-  color: #E6EDF3;
-}
-
-.error-msg {
-  color: #F85149;
-  font-size: 13px;
-  margin: 0;
-}
-
-.success-msg {
-  color: #3FB950;
-  font-size: 13px;
-  margin: 0;
-}
-
-.modal-footer {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  padding: 16px 24px;
-  border-top: 1px solid #30363D;
-}
-
-.btn-cancel {
-  padding: 8px 20px;
-  background: #1C2333;
-  border: 1px solid #30363D;
-  border-radius: 6px;
-  color: #8B949E;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-cancel:hover {
-  background: #30363D;
-}
-
-.btn-submit {
-  padding: 8px 20px;
-  background: #4D6BFE;
-  border: none;
-  border-radius: 6px;
-  color: white;
-  font-size: 14px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-submit:hover {
-  background: #3D5BEE;
-}
-
-.btn-submit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.btn-delete {
-  padding: 6px 16px;
-  background: #F85149;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-delete:hover {
-  background: #da3633;
-}
-
+/* 详情弹窗 */
 .detail-modal {
-  width: 600px;
+  width: min(620px, 100%);
 }
 
 .detail-author {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 18px;
 }
 
 .detail-author-info {
@@ -1078,31 +796,24 @@ onMounted(() => {
   flex-direction: column;
   gap: 2px;
   flex: 1;
-}
-
-.detail-author-info .author-name {
-  font-size: 15px;
-  font-weight: 500;
+  min-width: 0;
 }
 
 .detail-content {
+  padding: 16px 18px;
+  background: var(--well);
+  border-radius: 10px;
   font-size: 15px;
-  color: #8B949E;
-  line-height: 1.8;
+  color: var(--text);
+  line-height: 1.85;
   white-space: pre-wrap;
-}
-
-.detail-actions {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-right: auto;
+  word-break: break-word;
 }
 
 .comment-section {
-  margin-top: 24px;
+  margin-top: 22px;
   padding-top: 20px;
-  border-top: 1px solid #30363D;
+  border-top: 1px solid var(--line);
 }
 
 .comment-input-box {
@@ -1110,26 +821,7 @@ onMounted(() => {
 }
 
 .comment-textarea {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid #30363D;
-  border-radius: 8px;
-  font-size: 14px;
-  color: #E6EDF3;
-  outline: none;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-  background: #0D1117;
-  resize: vertical;
-  font-family: inherit;
-}
-
-.comment-textarea:focus {
-  border-color: #4D6BFE;
-}
-
-.comment-textarea::placeholder {
-  color: #6E7681;
+  min-height: 70px;
 }
 
 .comment-input-footer {
@@ -1141,40 +833,21 @@ onMounted(() => {
 
 .comment-count {
   font-size: 12px;
-  color: #6E7681;
-}
-
-.btn-submit-comment {
-  padding: 6px 18px;
-  background: #4D6BFE;
-  border: none;
-  border-radius: 6px;
-  color: white;
-  font-size: 13px;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-.btn-submit-comment:hover:not(:disabled) {
-  background: #3D5BEE;
-}
-
-.btn-submit-comment:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
 }
 
 .comment-list-title {
   font-size: 14px;
-  font-weight: 500;
-  color: #E6EDF3;
-  margin-bottom: 12px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 10px;
 }
 
 .comment-empty {
+  padding: 22px;
   text-align: center;
-  padding: 24px;
-  color: #6E7681;
+  color: var(--faint);
   font-size: 13px;
 }
 
@@ -1183,7 +856,7 @@ onMounted(() => {
   align-items: flex-start;
   gap: 10px;
   padding: 12px 0;
-  border-bottom: 1px solid #21262D;
+  border-bottom: 1px solid var(--line);
 }
 
 .comment-item:last-child {
@@ -1191,17 +864,18 @@ onMounted(() => {
 }
 
 .comment-avatar {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
   border-radius: 50%;
-  background: #4D6BFE;
-  color: white;
-  display: flex;
+  background: var(--teal-soft);
+  border: 1px solid rgba(62, 198, 165, 0.35);
+  color: var(--teal);
+  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-weight: bold;
-  font-size: 13px;
-  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .comment-body {
@@ -1211,44 +885,71 @@ onMounted(() => {
 
 .comment-meta {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 4px;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 2px;
 }
 
 .comment-user {
   font-size: 13px;
-  color: #E6EDF3;
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--text);
 }
 
 .comment-time {
   font-size: 12px;
-  color: #6E7681;
+  color: var(--faint);
 }
 
 .comment-text {
   font-size: 14px;
-  color: #C9D1D9;
-  line-height: 1.6;
+  color: var(--muted);
+  line-height: 1.65;
   word-break: break-word;
+  white-space: pre-wrap;
 }
 
 .comment-del {
-  padding: 4px 10px;
-  background: transparent;
-  border: 1px solid #30363D;
-  border-radius: 4px;
-  color: #8B949E;
-  font-size: 12px;
-  cursor: pointer;
-  transition: all 0.2s;
   flex-shrink: 0;
+  padding: 3px 10px;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--faint);
+  font-size: 12px;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .comment-del:hover {
-  background: rgba(248, 81, 73, 0.15);
-  border-color: #F85149;
-  color: #F85149;
+  background: var(--red-soft);
+  border-color: rgba(229, 103, 92, 0.4);
+  color: var(--red);
+}
+
+.detail-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: auto;
+}
+
+@media (max-width: 600px) {
+  .post-card {
+    padding: 18px 16px;
+    gap: 12px;
+  }
+
+  .search-box {
+    max-width: none;
+  }
+
+  .detail-actions {
+    margin-right: 0;
+    width: 100%;
+  }
+
+  .modal-foot {
+    flex-wrap: wrap;
+  }
 }
 </style>

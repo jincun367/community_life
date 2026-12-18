@@ -83,7 +83,7 @@ const handleSubmit = async () => {
     } else {
       errorMsg.value = res.msg || "发布失败";
     }
-  } catch (err) {
+  } catch {
     errorMsg.value = "网络错误，请稍后重试";
   } finally {
     loading.value = false;
@@ -92,37 +92,48 @@ const handleSubmit = async () => {
 </script>
 
 <template>
-  <section class="page-container">
-    <h1>发布好物</h1>
+  <section class="page publish-page">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">发布好物</h1>
+        <p class="page-sub">把闲置摆上摊位，留给需要它的邻居。</p>
+      </div>
+    </div>
 
     <form class="publish-form" @submit.prevent="handleSubmit">
-      <div class="form-group">
-        <label>商品标题 <span class="required">*</span></label>
+      <div class="form-field">
+        <label for="product-title">商品标题 <span class="req">*</span></label>
         <input
+          id="product-title"
           v-model="form.title"
           type="text"
-          placeholder="请输入商品标题"
+          class="control"
+          placeholder="例如：九成新机械键盘"
           maxlength="100"
         />
       </div>
 
-      <div class="form-group">
-        <label>商品描述</label>
+      <div class="form-field">
+        <label for="product-desc">商品描述</label>
         <textarea
+          id="product-desc"
           v-model="form.description"
-          placeholder="请描述商品状况、使用时长等信息"
+          class="control"
+          placeholder="描述商品状况、使用时长、交易方式等"
           rows="5"
         ></textarea>
       </div>
 
       <div class="form-row">
-        <div class="form-group">
-          <label>价格 <span class="required">*</span></label>
+        <div class="form-field">
+          <label for="product-price">价格 <span class="req">*</span></label>
           <div class="price-input">
-            <span class="price-symbol">￥</span>
+            <span class="price-symbol" aria-hidden="true">￥</span>
             <input
+              id="product-price"
               v-model="form.price"
               type="number"
+              class="control"
               step="0.01"
               min="0"
               placeholder="0.00"
@@ -130,9 +141,9 @@ const handleSubmit = async () => {
           </div>
         </div>
 
-        <div class="form-group">
-          <label>商品分类</label>
-          <select v-model="form.category">
+        <div class="form-field">
+          <label for="product-category">商品分类</label>
+          <select id="product-category" v-model="form.category" class="control">
             <option value="">请选择分类</option>
             <option v-for="cat in categories" :key="cat" :value="cat">
               {{ cat }}
@@ -141,8 +152,8 @@ const handleSubmit = async () => {
         </div>
       </div>
 
-      <div class="form-group">
-        <label>商品图片</label>
+      <div class="form-field">
+        <label for="image-upload">商品图片</label>
         <div class="image-upload">
           <input
             type="file"
@@ -152,21 +163,21 @@ const handleSubmit = async () => {
             id="image-upload"
           />
           <label for="image-upload" class="upload-area" v-if="!imagePreview">
-            <span class="upload-icon">+</span>
-            <span>点击上传图片</span>
+            <span class="upload-icon" aria-hidden="true">+</span>
+            <span>点击上传图片（支持 jpg / png）</span>
           </label>
           <div class="image-preview" v-else>
-            <img :src="imagePreview" alt="预览" />
-            <button type="button" class="remove-btn" @click="removeImage">
+            <img :src="imagePreview" alt="商品图片预览" />
+            <button type="button" class="remove-btn" aria-label="移除图片" @click="removeImage">
               ×
             </button>
           </div>
         </div>
       </div>
 
-      <div class="form-group">
+      <div class="form-field">
         <label>联系方式（选填，只能选一种）</label>
-        <div class="contact-radios">
+        <div class="contact-radios" role="radiogroup" aria-label="联系方式类型">
           <label class="radio-item" :class="{ active: form.contactType === '微信' }">
             <input type="radio" v-model="form.contactType" value="微信" />
             <span>微信</span>
@@ -184,15 +195,15 @@ const handleSubmit = async () => {
           v-if="form.contactType"
           v-model="form.contactValue"
           type="text"
+          class="control contact-input"
           :placeholder="'请输入' + form.contactType + '号'"
-          class="contact-input"
         />
       </div>
 
-      <p class="error-msg" v-if="errorMsg">{{ errorMsg }}</p>
-      <p class="success-msg" v-if="successMsg">{{ successMsg }}</p>
+      <p class="note note-error form-note" v-if="errorMsg" role="alert">{{ errorMsg }}</p>
+      <p class="note note-success form-note" v-if="successMsg">{{ successMsg }}</p>
 
-      <button type="submit" class="submit-btn" :disabled="loading">
+      <button type="submit" class="btn btn-primary submit-btn" :disabled="loading">
         {{ loading ? "发布中..." : "发布好物" }}
       </button>
     </form>
@@ -200,78 +211,22 @@ const handleSubmit = async () => {
 </template>
 
 <style scoped>
-.page-container {
-  max-width: 700px;
-  margin: 0 auto;
-  padding: 40px 20px;
-}
-
-h1 {
-  margin-bottom: 30px;
-  color: #E6EDF3;
-  font-size: 24px;
+.publish-page {
+  max-width: 760px;
 }
 
 .publish-form {
-  background: #161B22;
-  border: 1px solid #30363D;
-  padding: 40px;
-  border-radius: 12px;
-}
-
-.form-group {
-  margin-bottom: 24px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  font-weight: 500;
-  color: #E6EDF3;
-}
-
-.required {
-  color: #F85149;
-}
-
-.form-group input[type="text"],
-.form-group input[type="number"],
-.form-group textarea,
-.form-group select {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid #30363D;
-  border-radius: 6px;
-  font-size: 14px;
-  transition: border-color 0.2s;
-  box-sizing: border-box;
-  background: #0D1117;
-  color: #E6EDF3;
-}
-
-.form-group input:focus,
-.form-group textarea:focus,
-.form-group select:focus {
-  outline: none;
-  border-color: #4D6BFE;
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: #6E7681;
-}
-
-.form-group textarea {
-  resize: vertical;
+  padding: 30px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--orange);
+  border-radius: var(--radius-md);
 }
 
 .form-row {
-  display: flex;
-  gap: 20px;
-}
-
-.form-row .form-group {
-  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
 }
 
 .price-input {
@@ -283,12 +238,15 @@ h1 {
   left: 14px;
   top: 50%;
   transform: translateY(-50%);
-  color: #8B949E;
-  font-size: 16px;
+  color: var(--orange-bright);
+  font-size: 15px;
+  font-weight: 600;
+  pointer-events: none;
 }
 
 .price-input input {
-  padding-left: 30px !important;
+  padding-left: 32px;
+  font-variant-numeric: tabular-nums;
 }
 
 .image-upload {
@@ -296,32 +254,41 @@ h1 {
 }
 
 .file-input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .upload-area {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 12px;
-  height: 180px;
-  border: 2px dashed #30363D;
-  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 170px;
+  background: var(--well);
+  border: 1px dashed var(--line-strong);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 14px;
   cursor: pointer;
-  transition: border-color 0.2s, color 0.2s;
-  color: #8B949E;
-  font-size: 15px;
-  width: 100%;
+  transition: border-color 0.15s ease, color 0.15s ease;
 }
 
 .upload-area:hover {
-  border-color: #4D6BFE;
-  color: #4D6BFE;
+  border-color: var(--orange);
+  color: var(--orange-bright);
+}
+
+.file-input:focus-visible + .upload-area {
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px var(--orange-soft);
 }
 
 .upload-icon {
-  font-size: 44px;
+  font-size: 38px;
   line-height: 1;
   font-weight: 300;
 }
@@ -333,93 +300,82 @@ h1 {
 
 .image-preview img {
   width: 100%;
-  border-radius: 8px;
-  display: block;
+  border-radius: 10px;
+  border: 1px solid var(--line);
 }
 
 .remove-btn {
   position: absolute;
   top: -8px;
   right: -8px;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: #F85149;
-  color: white;
-  border: none;
-  font-size: 16px;
-  cursor: pointer;
-  display: flex;
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
+  border-radius: 50%;
+  background: var(--red);
+  color: #1a0b0a;
+  border: none;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .contact-radios {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
   margin-bottom: 12px;
 }
 
 .radio-item {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
-  border: 1px solid #30363D;
-  border-radius: 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s;
-  color: #8B949E;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
 .radio-item:hover {
-  border-color: #4D6BFE;
+  color: var(--text);
 }
 
 .radio-item.active {
-  border-color: #4D6BFE;
-  background: rgba(77, 107, 254, 0.1);
-  color: #4D6BFE;
+  border-color: var(--orange);
+  background: var(--orange-soft);
+  color: var(--orange-bright);
+  font-weight: 600;
 }
 
 .radio-item input[type="radio"] {
-  accent-color: #4D6BFE;
+  accent-color: var(--orange);
+  margin: 0;
 }
 
-.contact-input {
-  width: 100% !important;
-}
-
-.error-msg {
-  color: #F85149;
-  font-size: 14px;
-  margin-bottom: 16px;
-}
-
-.success-msg {
-  color: #3FB950;
-  font-size: 14px;
-  margin-bottom: 16px;
+.form-note {
+  margin-bottom: 14px;
 }
 
 .submit-btn {
   width: 100%;
-  padding: 12px;
-  background: #4D6BFE;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  font-size: 16px;
-  cursor: pointer;
-  transition: background 0.2s;
+  padding: 12px 20px;
+  font-size: 15px;
 }
 
-.submit-btn:hover {
-  background: #3D5BEE;
-}
+@media (max-width: 600px) {
+  .publish-form {
+    padding: 20px 16px;
+  }
 
-.submit-btn:disabled {
-  background: #30363D;
-  cursor: not-allowed;
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
 }
 </style>

@@ -4,10 +4,10 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 const AUTO_PLAY_MS = 3500
 
 const slides = [
-  { title: '生活集市', desc: '淘选社区生活好物', route: '/market', cta: '进入市场' },
-  { title: '正义法庭', desc: '公平裁决社区纠纷', route: '/court', cta: '进入法庭' },
+  { title: '生活集市', desc: '淘选社区生活好物', route: '/market', cta: '进入集市' },
+  { title: '正义法庭', desc: '公开投票，裁决社区纠纷', route: '/court', cta: '进入法庭' },
   { title: '社交圈', desc: '分享校园生活点滴', route: '/social', cta: '进入社交圈' },
-  { title: '加入我们', desc: '欢迎加入我们的大家庭', route: '/join', cta: '了解更多' },
+  { title: '加入我们', desc: '认识团队，留下你的建议', route: '/join', cta: '了解更多' },
 ]
 
 const current = ref(0)
@@ -81,13 +81,19 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="page-container">
-    <div class="content-layout">
-      <div class="carousel-area">
-        <p class="brand-tagline">社区生活圈</p>
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-copy">
+        <h1 class="hero-title">
+          夜幕落下，<br />
+          邻里<span class="hero-lamp">热闹</span>起来
+        </h1>
+        <p class="hero-lead">
+          二手好物、社区夜话、公开裁决，都在这条不熄灯的街。
+        </p>
 
         <div
-          class="carousel-block"
+          class="lightbox"
           @mouseenter="stopAutoPlay"
           @mouseleave="startAutoPlay"
         >
@@ -99,50 +105,50 @@ onBeforeUnmount(() => {
             aria-label="平台功能介绍"
             @keydown="onKeydown"
           >
-            <div class="carousel-circle">
+            <Transition :name="transitionName" mode="out-in">
+              <div class="slide-content" :key="current">
+                <h2>{{ activeSlide.title }}</h2>
+                <p>{{ activeSlide.desc }}</p>
+              </div>
+            </Transition>
+          </div>
+
+          <div class="lightbox-controls">
+            <div class="dots" role="tablist" aria-label="轮播页码">
+              <button
+                v-for="(slide, index) in slides"
+                :key="slide.title"
+                type="button"
+                role="tab"
+                class="dot"
+                :class="{ active: index === current }"
+                :aria-selected="index === current"
+                :aria-label="`${slide.title}，第 ${index + 1} 页`"
+                @click="goToSlide(index)"
+              />
+            </div>
+            <div class="arrows">
               <button
                 type="button"
-                class="arrow arrow-left"
+                class="arrow"
                 aria-label="上一页"
                 @click="prev(); startAutoPlay()"
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                   <path fill="currentColor" d="M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z" />
                 </svg>
               </button>
-
-              <Transition :name="transitionName" mode="out-in">
-                <div class="slide-content" :key="current">
-                  <h2>{{ activeSlide.title }}</h2>
-                  <p>{{ activeSlide.desc }}</p>
-                </div>
-              </Transition>
-
               <button
                 type="button"
-                class="arrow arrow-right"
+                class="arrow"
                 aria-label="下一页"
                 @click="next(); startAutoPlay()"
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
                   <path fill="currentColor" d="m10 6-1.41 1.41L13.17 12l-4.58 4.59L10 18l6-6z" />
                 </svg>
               </button>
             </div>
-          </div>
-
-          <div class="dots" role="tablist" aria-label="轮播页码">
-            <button
-              v-for="(slide, index) in slides"
-              :key="slide.title"
-              type="button"
-              role="tab"
-              class="dot"
-              :class="{ active: index === current }"
-              :aria-selected="index === current"
-              :aria-label="`${slide.title}，第 ${index + 1} 页`"
-              @click="goToSlide(index)"
-            />
           </div>
 
           <RouterLink :to="activeSlide.route" class="slide-cta">
@@ -152,172 +158,143 @@ onBeforeUnmount(() => {
         </div>
       </div>
 
-      <div class="spacer" aria-hidden="true"></div>
+      <div class="hero-photo" aria-hidden="true">
+        <img src="/homeback.png" alt="" />
+        <div class="hero-photo-shade"></div>
+        <p class="hero-photo-note">今晚的社区，不打烊</p>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
-.page-container {
-  padding: 0;
-  background-image: url('/homeback.png');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  min-height: 100vh;
+.hero {
+  padding: 32px 32px 48px;
+}
+
+.hero-inner {
+  max-width: 1180px;
+  min-height: calc(100vh - var(--nav-h) - 80px);
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 40px;
+  align-items: center;
+}
+
+.hero-copy {
+  animation: hero-rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5.6vw, 64px);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+
+.hero-lamp {
+  color: var(--orange-bright);
+  text-shadow: 0 0 28px rgba(242, 153, 74, 0.45);
+}
+
+.hero-lead {
+  margin-top: 18px;
+  max-width: 34em;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+/* 灯箱轮播 —— 全站在此集中使用暖光 */
+.lightbox {
+  position: relative;
+  margin-top: 36px;
+  padding: 28px 28px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
   overflow: hidden;
 }
 
-.content-layout {
-  display: flex;
-  min-height: 100vh;
+.lightbox::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 28px;
+  right: 28px;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--orange), transparent);
 }
 
-.carousel-area {
-  flex: 0 0 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 40px;
-}
-
-.brand-tagline {
-  color: #fff;
-  font-size: 2rem;
-  font-weight: 600;
-  margin: 0 0 36px;
-  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.55);
-  letter-spacing: 4px;
-}
-
-.spacer {
-  flex: 0 0 50%;
-}
-
-.carousel-block {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 20px;
+.lightbox::after {
+  content: '';
+  position: absolute;
+  top: -80px;
+  right: -60px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(242, 153, 74, 0.2), transparent 68%);
+  pointer-events: none;
 }
 
 .carousel-wrapper {
+  position: relative;
+  z-index: 1;
+  min-height: 132px;
   display: flex;
   align-items: center;
-  outline: none;
 }
 
 .carousel-wrapper:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.2);
-  outline-offset: 12px;
-  border-radius: 50%;
-}
-
-.arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 2;
-  background: rgba(0, 0, 0, 0.12);
-  border: none;
-  border-radius: 50%;
-  outline: none;
-  color: rgba(255, 255, 255, 0.82);
-  width: 40px;
-  height: 40px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: background 0.25s ease, color 0.25s ease, transform 0.25s ease;
-  padding: 0;
-}
-
-.arrow-left {
-  left: 4px;
-}
-
-.arrow-right {
-  right: 4px;
-}
-
-.arrow:hover {
-  color: #fff;
-  background: rgba(0, 0, 0, 0.22);
-  transform: translateY(-50%) scale(1.05);
-}
-
-.arrow:focus-visible {
-  background: rgba(0, 0, 0, 0.28);
-  color: #fff;
-}
-
-.carousel-circle {
-  width: 260px;
-  height: 260px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  position: relative;
-  overflow: visible;
-  flex-shrink: 0;
-}
-
-/* 大半径 + 柔化边缘，避免径向渐变在圆周上出现可见环线 */
-.carousel-circle::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 300px;
-  height: 300px;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  z-index: 0;
-  pointer-events: none;
-  background: radial-gradient(
-    circle at center,
-    rgba(0, 0, 0, 0.88) 0%,
-    rgba(0, 0, 0, 0.82) 32%,
-    rgba(0, 0, 0, 0.68) 48%,
-    rgba(0, 0, 0, 0.45) 62%,
-    rgba(0, 0, 0, 0.22) 76%,
-    rgba(0, 0, 0, 0.08) 88%,
-    rgba(0, 0, 0, 0) 100%
-  );
-  filter: blur(10px);
-}
-
-.slide-content {
-  position: relative;
-  z-index: 1;
-  padding: 28px 36px;
-  color: #fff;
-  user-select: none;
-  max-width: 200px;
+  outline: 2px solid var(--orange-bright);
+  outline-offset: 8px;
+  border-radius: 8px;
 }
 
 .slide-content h2 {
-  font-size: 1.45rem;
-  margin: 0 0 10px;
-  letter-spacing: 2px;
-  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+  font-family: var(--font-display);
+  font-size: clamp(26px, 3vw, 34px);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text);
 }
 
 .slide-content p {
-  font-size: 0.92rem;
-  margin: 0;
-  color: rgba(255, 255, 255, 0.92);
-  line-height: 1.65;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.lightbox-controls {
+  position: relative;
+  z-index: 1;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .dots {
   display: flex;
-  gap: 10px;
   align-items: center;
+  gap: 8px;
 }
 
 .dot {
@@ -326,48 +303,64 @@ onBeforeUnmount(() => {
   padding: 0;
   border: none;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.35);
-  cursor: pointer;
-  transition: width 0.25s ease, background 0.25s ease;
+  background: var(--line-strong);
+  transition: width 0.2s ease, background-color 0.2s ease;
 }
 
 .dot:hover {
-  background: rgba(255, 255, 255, 0.55);
+  background: var(--muted);
 }
 
 .dot.active {
-  width: 22px;
-  background: rgba(255, 255, 255, 0.95);
+  width: 24px;
+  background: var(--orange);
 }
 
-.dot:focus-visible {
-  outline: 2px solid rgba(255, 255, 255, 0.75);
-  outline-offset: 3px;
+.arrows {
+  display: flex;
+  gap: 8px;
+}
+
+.arrow {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  color: var(--muted);
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.arrow:hover {
+  color: var(--orange-bright);
+  border-color: var(--orange);
 }
 
 .slide-cta {
+  position: relative;
+  z-index: 1;
+  margin-top: 20px;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 10px 22px;
-  font-size: 0.9rem;
-  color: #fff;
-  text-decoration: none;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.1);
-  backdrop-filter: blur(6px);
-  transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+  gap: 8px;
+  padding: 10px 20px;
+  background: var(--orange);
+  color: var(--orange-ink);
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
 }
 
 .slide-cta:hover {
-  background: rgba(255, 255, 255, 0.18);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-1px);
+  background: var(--orange-bright);
 }
 
 .cta-arrow {
-  opacity: 0.85;
   transition: transform 0.2s ease;
 }
 
@@ -375,46 +368,93 @@ onBeforeUnmount(() => {
   transform: translateX(3px);
 }
 
+/* 右侧夜景 */
+.hero-photo {
+  position: relative;
+  align-self: stretch;
+  min-height: 480px;
+  max-height: 620px;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+
+.hero-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% center;
+}
+
+.hero-photo-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(14, 20, 32, 0.05) 0%,
+    rgba(14, 20, 32, 0.15) 55%,
+    rgba(14, 20, 32, 0.85) 100%
+  );
+}
+
+.hero-photo-note {
+  position: absolute;
+  left: 24px;
+  bottom: 22px;
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.12em;
+  color: var(--text);
+}
+
 .slide-left-enter-active,
 .slide-right-enter-active {
-  transition: all 0.45s ease-out;
+  transition: opacity 0.32s ease-out, transform 0.32s ease-out;
 }
 
 .slide-left-leave-active,
 .slide-right-leave-active {
-  transition: all 0.35s ease-in;
+  transition: opacity 0.24s ease-in, transform 0.24s ease-in;
 }
 
 .slide-left-enter-from {
   opacity: 0;
-  transform: translateX(36px);
+  transform: translateX(28px);
 }
 
 .slide-left-leave-to {
   opacity: 0;
-  transform: translateX(-36px);
+  transform: translateX(-28px);
 }
 
 .slide-right-enter-from {
   opacity: 0;
-  transform: translateX(-36px);
+  transform: translateX(-28px);
 }
 
 .slide-right-leave-to {
   opacity: 0;
-  transform: translateX(36px);
+  transform: translateX(28px);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .slide-left-enter-active,
-  .slide-right-enter-active,
-  .slide-left-leave-active,
-  .slide-right-leave-active {
-    transition-duration: 0.01ms;
+@media (max-width: 900px) {
+  .hero {
+    padding: 20px 18px 36px;
   }
 
-  .slide-cta:hover {
-    transform: none;
+  .hero-inner {
+    grid-template-columns: 1fr;
+    gap: 28px;
+    min-height: 0;
+  }
+
+  .hero-photo {
+    min-height: 220px;
+    max-height: 260px;
+  }
+
+  .lightbox {
+    padding: 22px 20px 20px;
   }
 }
 </style>

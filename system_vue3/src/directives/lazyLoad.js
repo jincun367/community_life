@@ -1,4 +1,4 @@
-const defaultImage = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect fill='%23eee' width='300' height='200'/%3E%3Ctext fill='%23bbb' x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='16'%3E暂无图片%3C/text%3E%3C/svg%3E";
+const defaultImage = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='200'%3E%3Crect fill='%231E2A3C' width='300' height='200'/%3E%3Ctext fill='%236F7E91' x='50%25' y='50%25' dominant-baseline='middle' text-anchor='middle' font-size='15' font-family='sans-serif'%3E暂无图片%3C/text%3E%3C/svg%3E";
 
 const loadImage = (el, binding) => {
   const src = binding.value;

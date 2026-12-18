@@ -234,18 +234,24 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="page-container">
-    <div class="page-header">
-      <h1>正义法庭</h1>
-      <button class="publish-btn" @click="openPublishModal">+ 发起纠纷</button>
+  <section class="page page--narrow">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">正义法庭</h1>
+        <p class="page-sub">把纠纷摆上桌面，由街坊公开投票。24 小时后自动裁决。</p>
+      </div>
+      <button type="button" class="btn btn-primary" @click="openPublishModal">发起纠纷</button>
     </div>
 
-    <div class="tab-bar">
+    <div class="tab-bar" role="tablist" aria-label="案件状态">
       <button
         v-for="tab in tabs"
         :key="tab.key"
+        type="button"
+        role="tab"
         class="tab-btn"
         :class="{ active: activeTab === tab.key }"
+        :aria-selected="activeTab === tab.key"
         @click="activeTab = tab.key"
       >
         {{ tab.label }}
@@ -253,23 +259,27 @@ onBeforeUnmount(() => {
     </div>
 
     <div class="dispute-list" v-if="!loading && !errorMsg && filteredDisputes.length > 0">
-      <div
+      <article
         class="dispute-card"
         v-for="dispute in filteredDisputes"
         :key="dispute.id"
+        tabindex="0"
+        role="button"
         @click="openDetail(dispute)"
+        @keydown.enter="openDetail(dispute)"
       >
+        <span v-if="dispute.status === '已裁决'" class="stamp" aria-hidden="true">已裁决</span>
         <div class="card-header">
           <h3 class="card-title">{{ dispute.title }}</h3>
           <span class="card-status" :class="dispute.status === '已裁决' ? 'resolved' : 'voting'">
             {{ dispute.status }}
           </span>
         </div>
-        <p class="card-desc">{{ dispute.description || "暂无描述" }}</p>
+        <p class="card-desc">{{ dispute.description || "发起人未填写详细描述" }}</p>
         <div class="card-options">
-          <span class="option-tag option-a">A: {{ dispute.optionA }}</span>
-          <span class="vs">VS</span>
-          <span class="option-tag option-b">B: {{ dispute.optionB }}</span>
+          <span class="option-tag option-a"><b>A</b> {{ dispute.optionA }}</span>
+          <span class="vs">对决</span>
+          <span class="option-tag option-b"><b>B</b> {{ dispute.optionB }}</span>
         </div>
         <div class="card-footer">
           <span class="card-time">{{ formatDate(dispute.createdAt) }}</span>
@@ -281,165 +291,197 @@ onBeforeUnmount(() => {
           </span>
           <button
             v-if="userStore.userInfo?.role === 'admin' || dispute.creatorId === userStore.userInfo?.id"
-            class="btn-delete"
+            type="button"
+            class="btn btn-danger btn-sm btn-delete"
             @click.stop="handleDelete(dispute)"
           >
             删除
           </button>
         </div>
-      </div>
+      </article>
     </div>
 
-    <div class="skeleton-list" v-if="loading">
+    <div class="dispute-list" v-if="loading" aria-hidden="true">
       <div class="skeleton-card" v-for="n in 3" :key="n">
-        <div class="skeleton-line skeleton-title"></div>
-        <div class="skeleton-line skeleton-desc"></div>
-        <div class="skeleton-line skeleton-short"></div>
+        <div class="skeleton skeleton-line skeleton-title"></div>
+        <div class="skeleton skeleton-line skeleton-desc"></div>
+        <div class="skeleton skeleton-line skeleton-short"></div>
       </div>
     </div>
 
-    <div class="empty-state" v-if="!loading && !errorMsg && filteredDisputes.length === 0">
-      <div class="empty-icon">⚖️</div>
-      <p v-if="activeTab === 'voting'">暂无进行中的案件，去发起一个吧！</p>
-      <p v-else>暂无已裁决的案件</p>
+    <div class="state" v-if="!loading && !errorMsg && filteredDisputes.length === 0">
+      <p class="state-title" v-if="activeTab === 'voting'">公示栏里还没有进行中的案件</p>
+      <p class="state-title" v-else>还没有已裁决的案件</p>
+      <p class="state-desc" v-if="activeTab === 'voting'">
+        遇到说不清的事？发上来让街坊们评评理。
+      </p>
+      <p class="state-desc" v-else>投票截止后，结果会出现在这里。</p>
+      <button
+        v-if="activeTab === 'voting'"
+        type="button"
+        class="btn btn-primary"
+        @click="openPublishModal"
+      >
+        发起纠纷
+      </button>
     </div>
 
-    <div class="error-state" v-if="!loading && errorMsg">
-      <p>{{ errorMsg }}</p>
-      <button class="retry-btn" @click="loadDisputes">重新加载</button>
+    <div class="state" v-if="!loading && errorMsg">
+      <p class="state-title error-title">{{ errorMsg }}</p>
+      <p class="state-desc">检查一下网络或后端服务，再试一次。</p>
+      <button type="button" class="btn btn-primary" @click="loadDisputes">重新加载</button>
     </div>
 
-    <div class="modal-overlay" v-if="showPublishModal" @click.self="closePublishModal">
-      <div class="modal-box">
-        <h2>发起纠纷</h2>
-        <div class="form-group">
-          <label>案件标题 <span class="required">*</span></label>
-          <input
-            v-model="publishForm.title"
-            type="text"
-            placeholder="请输入案件标题"
-            maxlength="200"
-          />
+    <!-- 发起纠纷 -->
+    <div class="modal-backdrop" v-if="showPublishModal" @click.self="closePublishModal">
+      <div class="modal-panel" role="dialog" aria-modal="true" aria-label="发起纠纷">
+        <div class="modal-head">
+          <h2>发起纠纷</h2>
+          <button type="button" class="modal-close" aria-label="关闭" @click="closePublishModal">✕</button>
         </div>
-        <div class="form-group">
-          <label>案件描述</label>
-          <textarea
-            v-model="publishForm.description"
-            placeholder="请详细描述纠纷情况"
-            rows="4"
-          ></textarea>
+        <div class="modal-body">
+          <p class="publish-hint">发布后进入 24 小时公开投票，到期按票数自动裁决。</p>
+          <div class="form-field">
+            <label>案件标题 <span class="req">*</span></label>
+            <input
+              v-model="publishForm.title"
+              type="text"
+              class="control"
+              placeholder="用一句话说清纠纷"
+              maxlength="200"
+            />
+          </div>
+          <div class="form-field">
+            <label>案件描述</label>
+            <textarea
+              v-model="publishForm.description"
+              class="control"
+              placeholder="交代一下来龙去脉，方便街坊判断"
+              rows="4"
+            ></textarea>
+          </div>
+          <div class="form-field">
+            <label>选项 A <span class="req">*</span></label>
+            <input
+              v-model="publishForm.optionA"
+              type="text"
+              class="control"
+              placeholder="例如：支持买家，退货退款"
+              maxlength="200"
+            />
+          </div>
+          <div class="form-field">
+            <label>选项 B <span class="req">*</span></label>
+            <input
+              v-model="publishForm.optionB"
+              type="text"
+              class="control"
+              placeholder="例如：支持卖家，驳回退款"
+              maxlength="200"
+            />
+          </div>
+          <p class="note note-error" v-if="publishError">{{ publishError }}</p>
+          <p class="note note-success" v-if="publishSuccess">{{ publishSuccess }}</p>
         </div>
-        <div class="form-group">
-          <label>选项A <span class="required">*</span></label>
-          <input
-            v-model="publishForm.optionA"
-            type="text"
-            placeholder="例如：支持买家，退货退款"
-            maxlength="200"
-          />
-        </div>
-        <div class="form-group">
-          <label>选项B <span class="required">*</span></label>
-          <input
-            v-model="publishForm.optionB"
-            type="text"
-            placeholder="例如：支持卖家，驳回退款"
-            maxlength="200"
-          />
-        </div>
-        <p class="error-msg" v-if="publishError">{{ publishError }}</p>
-        <p class="success-msg" v-if="publishSuccess">{{ publishSuccess }}</p>
-        <div class="modal-actions">
-          <button class="cancel-btn" @click="closePublishModal">取消</button>
-          <button class="submit-btn" :disabled="publishing" @click="handlePublish">
-            {{ publishing ? "发布中..." : "确认发布" }}
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost" @click="closePublishModal">取消</button>
+          <button type="button" class="btn btn-primary" :disabled="publishing" @click="handlePublish">
+            {{ publishing ? "发布中..." : "发布纠纷" }}
           </button>
         </div>
       </div>
     </div>
 
-    <div class="modal-overlay" v-if="showDetailModal" @click.self="closeDetail">
-      <div class="modal-box detail-modal">
+    <!-- 案件详情 -->
+    <div class="modal-backdrop" v-if="showDetailModal" @click.self="closeDetail">
+      <div class="modal-panel detail-modal" role="dialog" aria-modal="true" aria-label="案件详情">
         <div v-if="detailLoading" class="detail-loading">加载中...</div>
         <template v-else-if="detailData">
-          <h2>{{ detailData.dispute.title }}</h2>
-          <p class="detail-desc">{{ detailData.dispute.description || "暂无描述" }}</p>
-          <div class="detail-meta">
-            <span>
-              状态：
-              <span
-                class="status-badge"
-                :class="detailData.dispute.status === '已裁决' ? 'resolved' : 'voting'"
-              >
-                {{ detailData.dispute.status }}
+          <div class="modal-head">
+            <h2>{{ detailData.dispute.title }}</h2>
+            <button type="button" class="modal-close" aria-label="关闭" @click="closeDetail">✕</button>
+          </div>
+          <div class="modal-body">
+            <p class="detail-desc">{{ detailData.dispute.description || "发起人未填写详细描述" }}</p>
+            <div class="detail-meta">
+              <span>
+                状态：
+                <span
+                  class="status-badge"
+                  :class="detailData.dispute.status === '已裁决' ? 'resolved' : 'voting'"
+                >
+                  {{ detailData.dispute.status }}
+                </span>
               </span>
-            </span>
-            <span v-if="detailData.dispute.status === '投票中'">
-              {{ getTimeRemaining(detailData.dispute.voteDeadline) }}
-            </span>
-            <span v-else class="result-badge" :class="getResultClass(detailData.dispute.result)">
-              {{ getResultText(detailData.dispute.result) }}
-            </span>
-            <span>创建时间：{{ formatDate(detailData.dispute.createdAt) }}</span>
-          </div>
+              <span v-if="detailData.dispute.status === '投票中'" class="deadline">
+                {{ getTimeRemaining(detailData.dispute.voteDeadline) }}
+              </span>
+              <span v-else class="result-badge" :class="getResultClass(detailData.dispute.result)">
+                {{ getResultText(detailData.dispute.result) }}
+              </span>
+              <span class="detail-time">创建于 {{ formatDate(detailData.dispute.createdAt) }}</span>
+            </div>
 
-          <div class="vote-section">
-            <div class="vote-bar-group">
-              <div class="vote-label">
-                <span class="option-a-label">A: {{ detailData.dispute.optionA }}</span>
-                <span class="vote-count">{{ detailData.countA }} 票</span>
+            <div class="vote-section">
+              <div class="vote-bar-group">
+                <div class="vote-label">
+                  <span class="option-a-label">A · {{ detailData.dispute.optionA }}</span>
+                  <span class="vote-count">{{ detailData.countA }} 票</span>
+                </div>
+                <div class="progress-bar">
+                  <div
+                    class="progress-fill progress-a"
+                    :style="{ width: getVotePercent(detailData.countA, detailData.countB).a + '%' }"
+                  ></div>
+                </div>
               </div>
-              <div class="progress-bar">
-                <div
-                  class="progress-fill progress-a"
-                  :style="{ width: getVotePercent(detailData.countA, detailData.countB).a + '%' }"
-                ></div>
+              <div class="vote-bar-group">
+                <div class="vote-label">
+                  <span class="option-b-label">B · {{ detailData.dispute.optionB }}</span>
+                  <span class="vote-count">{{ detailData.countB }} 票</span>
+                </div>
+                <div class="progress-bar">
+                  <div
+                    class="progress-fill progress-b"
+                    :style="{ width: getVotePercent(detailData.countA, detailData.countB).b + '%' }"
+                  ></div>
+                </div>
               </div>
             </div>
-            <div class="vote-bar-group">
-              <div class="vote-label">
-                <span class="option-b-label">B: {{ detailData.dispute.optionB }}</span>
-                <span class="vote-count">{{ detailData.countB }} 票</span>
-              </div>
-              <div class="progress-bar">
-                <div
-                  class="progress-fill progress-b"
-                  :style="{ width: getVotePercent(detailData.countA, detailData.countB).b + '%' }"
-                ></div>
-              </div>
+
+            <div v-if="detailData.dispute.status === '投票中' && !detailData.isCreator" class="vote-actions">
+              <button
+                type="button"
+                class="vote-btn vote-btn-a"
+                :disabled="voting"
+                @click="handleVote('A')"
+              >
+                投给 A
+              </button>
+              <button
+                type="button"
+                class="vote-btn vote-btn-b"
+                :disabled="voting"
+                @click="handleVote('B')"
+              >
+                投给 B
+              </button>
             </div>
+            <p v-if="detailData.isCreator" class="creator-tip">你是案件发起人，不能参与投票</p>
+
+            <p class="note note-error" v-if="voteError">{{ voteError }}</p>
+            <p class="note note-success" v-if="voteSuccess">{{ voteSuccess }}</p>
           </div>
-
-          <div v-if="detailData.dispute.status === '投票中' && !detailData.isCreator" class="vote-actions">
-            <button
-              class="vote-btn vote-btn-a"
-              :disabled="voting"
-              @click="handleVote('A')"
-            >
-              投给 A
-            </button>
-            <button
-              class="vote-btn vote-btn-b"
-              :disabled="voting"
-              @click="handleVote('B')"
-            >
-              投给 B
-            </button>
-          </div>
-          <p v-if="detailData.isCreator" class="creator-tip">你是案件发起人，不能投票</p>
-
-          <p class="error-msg" v-if="voteError">{{ voteError }}</p>
-          <p class="success-msg" v-if="voteSuccess">{{ voteSuccess }}</p>
-
-          <div class="modal-actions">
+          <div class="modal-foot">
             <button
               v-if="userStore.userInfo?.role === 'admin' || detailData.dispute.creatorId === userStore.userInfo?.id"
-              class="btn-delete"
+              type="button"
+              class="btn btn-danger foot-delete"
               @click="handleDelete(detailData.dispute)"
             >
               删除案件
             </button>
-            <button class="cancel-btn" @click="closeDetail">关闭</button>
+            <button type="button" class="btn btn-ghost" @click="closeDetail">关闭</button>
           </div>
         </template>
       </div>
@@ -448,439 +490,299 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
-.page-container {
-  padding: 60px;
-  max-width: 900px;
-  margin: 0 auto;
-}
-
-.page-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 30px;
-}
-
-.page-header h1 {
-  margin: 0;
-  color: #E6EDF3;
-}
-
-.publish-btn {
-  padding: 10px 24px;
-  background: #3FB950;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 15px;
-  font-weight: 500;
-  transition: background 0.2s;
-}
-
-.publish-btn:hover {
-  background: #2ea043;
-}
-
 .tab-bar {
-  display: flex;
-  gap: 0;
-  margin-bottom: 30px;
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 10px;
+  display: inline-flex;
   padding: 4px;
+  margin-bottom: 24px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 .tab-btn {
-  flex: 1;
-  padding: 10px 20px;
+  padding: 8px 26px;
   border: none;
+  border-radius: 9px;
   background: transparent;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 15px;
-  color: #8B949E;
-  transition: all 0.2s;
+  color: var(--muted);
+  font-size: 14px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tab-btn:hover {
+  color: var(--text);
 }
 
 .tab-btn.active {
-  background: #1C2333;
-  color: #E6EDF3;
+  background: var(--surface-2);
+  color: var(--orange-bright);
   font-weight: 600;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 .dispute-list {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .dispute-card {
-  padding: 24px;
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 12px;
+  position: relative;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  overflow: hidden;
 }
 
-.dispute-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
-  background: #1C2333;
+.dispute-card:hover,
+.dispute-card:focus-visible {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+}
+
+/* 社区公示栏的裁决印章 */
+.stamp {
+  position: absolute;
+  right: 26px;
+  top: 50%;
+  transform: translateY(-50%) rotate(-10deg);
+  padding: 4px 12px;
+  border: 2px solid var(--teal);
+  border-radius: 6px;
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--teal);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
 }
 
 .card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding-right: 110px;
 }
 
 .card-title {
-  margin: 0;
-  font-size: 17px;
-  color: #E6EDF3;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
 }
 
 .card-status {
-  padding: 3px 12px;
-  border-radius: 20px;
+  padding: 2px 11px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 500;
+  flex-shrink: 0;
 }
 
 .card-status.voting {
-  background: rgba(210, 153, 34, 0.15);
-  color: #D29922;
+  background: var(--amber-soft);
+  color: var(--amber);
 }
 
 .card-status.resolved {
-  background: rgba(63, 185, 80, 0.15);
-  color: #3FB950;
+  background: var(--teal-soft);
+  color: var(--teal);
 }
 
 .card-desc {
-  color: #8B949E;
+  color: var(--muted);
   font-size: 14px;
-  margin: 0 0 12px 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  margin-bottom: 14px;
+  max-width: calc(100% - 26px);
 }
 
 .card-options {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
 }
 
 .option-tag {
-  padding: 4px 12px;
-  border-radius: 6px;
+  padding: 5px 12px;
+  border-radius: 8px;
   font-size: 13px;
+}
+
+.option-tag b {
+  font-weight: 700;
+  margin-right: 4px;
 }
 
 .option-a {
-  background: rgba(77, 107, 254, 0.15);
-  color: #4D6BFE;
+  background: var(--orange-soft);
+  color: var(--orange-bright);
 }
 
 .option-b {
-  background: rgba(248, 81, 73, 0.15);
-  color: #F85149;
+  background: var(--teal-soft);
+  color: var(--teal);
 }
 
 .vs {
-  color: #6E7681;
-  font-weight: bold;
-  font-size: 13px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: var(--faint);
 }
 
 .card-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
 }
 
 .card-time {
-  color: #6E7681;
+  color: var(--faint);
   font-size: 13px;
 }
 
 .deadline {
-  color: #D29922;
+  color: var(--amber);
   font-size: 13px;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
 .result-tag {
-  padding: 3px 12px;
-  border-radius: 20px;
+  padding: 2px 11px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
 }
 
-.result-tag.winner-a {
-  background: rgba(77, 107, 254, 0.15);
-  color: #4D6BFE;
+.result-tag.winner-a,
+.result-badge.winner-a {
+  background: var(--orange-soft);
+  color: var(--orange-bright);
 }
 
-.result-tag.winner-b {
-  background: rgba(248, 81, 73, 0.15);
-  color: #F85149;
+.result-tag.winner-b,
+.result-badge.winner-b {
+  background: var(--teal-soft);
+  color: var(--teal);
 }
 
-.result-tag.winner-draw {
-  background: rgba(139, 148, 158, 0.15);
-  color: #8B949E;
+.result-tag.winner-draw,
+.result-badge.winner-draw {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
 }
 
-.skeleton-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+.btn-delete {
+  margin-left: auto;
 }
 
 .skeleton-card {
-  padding: 24px;
-  background: #161B22;
-  border-radius: 12px;
-  border: 1px solid #30363D;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
 .skeleton-line {
-  background: #1C2333;
-  border-radius: 4px;
-  margin-bottom: 10px;
+  height: 14px;
+  margin-bottom: 12px;
+}
+
+.skeleton-line:last-child {
+  margin-bottom: 0;
 }
 
 .skeleton-title {
-  width: 60%;
+  width: 55%;
   height: 20px;
 }
 
 .skeleton-desc {
-  width: 90%;
-  height: 14px;
+  width: 88%;
 }
 
 .skeleton-short {
-  width: 40%;
-  height: 14px;
+  width: 36%;
 }
 
-.empty-state {
-  text-align: center;
-  padding: 60px 20px;
-  color: #8B949E;
+.error-title {
+  color: var(--red);
 }
 
-.empty-icon {
-  font-size: 48px;
-  margin-bottom: 16px;
-}
-
-.error-state {
-  text-align: center;
-  padding: 40px 20px;
-  color: #F85149;
-}
-
-.retry-btn {
-  margin-top: 12px;
-  padding: 8px 20px;
-  background: #4D6BFE;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.retry-btn:hover {
-  background: #3D5BEE;
-}
-
-.modal-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal-box {
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 16px;
-  padding: 32px;
-  width: 520px;
-  max-height: 80vh;
-  overflow-y: auto;
-  box-shadow: 0 8px 40px rgba(0, 0, 0, 0.5);
-}
-
-.modal-box h2 {
-  margin: 0 0 20px 0;
-  color: #E6EDF3;
-}
-
-.form-group {
+/* 弹窗内部 */
+.publish-hint {
   margin-bottom: 18px;
-}
-
-.form-group label {
-  display: block;
-  margin-bottom: 6px;
-  color: #E6EDF3;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.required {
-  color: #F85149;
-}
-
-.form-group input,
-.form-group textarea {
-  width: 100%;
-  padding: 10px 14px;
-  border: 1px solid #30363D;
+  padding: 10px 12px;
+  background: var(--teal-soft);
   border-radius: 8px;
-  font-size: 14px;
-  box-sizing: border-box;
-  outline: none;
-  transition: border-color 0.2s;
-  font-family: inherit;
-  background: #0D1117;
-  color: #E6EDF3;
-}
-
-.form-group input:focus,
-.form-group textarea:focus {
-  border-color: #4D6BFE;
-}
-
-.form-group input::placeholder,
-.form-group textarea::placeholder {
-  color: #6E7681;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 20px;
-}
-
-.cancel-btn {
-  padding: 10px 24px;
-  background: #1C2333;
-  color: #8B949E;
-  border: 1px solid #30363D;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-}
-
-.cancel-btn:hover {
-  background: #30363D;
-}
-
-.submit-btn {
-  padding: 10px 24px;
-  background: #3FB950;
-  color: white;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.submit-btn:hover {
-  background: #2ea043;
-}
-
-.submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+  color: var(--teal);
+  font-size: 13px;
+  line-height: 1.6;
 }
 
 .detail-modal {
-  width: 560px;
+  width: min(580px, 100%);
 }
 
 .detail-loading {
+  padding: 48px 24px;
   text-align: center;
-  padding: 40px;
-  color: #8B949E;
+  color: var(--muted);
 }
 
 .detail-desc {
-  color: #8B949E;
-  font-size: 15px;
-  line-height: 1.6;
-  margin: 0 0 16px 0;
-  padding: 16px;
-  background: #0D1117;
-  border-radius: 8px;
+  padding: 14px 16px;
+  background: var(--well);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: pre-wrap;
 }
 
 .detail-meta {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  margin: 16px 0 20px;
   font-size: 13px;
-  color: #8B949E;
-  margin-bottom: 20px;
+  color: var(--muted);
 }
 
-.status-badge {
-  padding: 2px 10px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 500;
+.detail-time {
+  color: var(--faint);
 }
 
-.status-badge.voting {
-  background: rgba(210, 153, 34, 0.15);
-  color: #D29922;
-}
-
-.status-badge.resolved {
-  background: rgba(63, 185, 80, 0.15);
-  color: #3FB950;
-}
-
+.status-badge,
 .result-badge {
   padding: 2px 10px;
-  border-radius: 20px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
 }
 
-.result-badge.winner-a {
-  background: rgba(77, 107, 254, 0.15);
-  color: #4D6BFE;
+.status-badge.voting {
+  background: var(--amber-soft);
+  color: var(--amber);
 }
 
-.result-badge.winner-b {
-  background: rgba(248, 81, 73, 0.15);
-  color: #F85149;
-}
-
-.result-badge.winner-draw {
-  background: rgba(139, 148, 158, 0.15);
-  color: #8B949E;
+.status-badge.resolved {
+  background: var(--teal-soft);
+  color: var(--teal);
 }
 
 .vote-section {
@@ -894,123 +796,122 @@ onBeforeUnmount(() => {
 .vote-label {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 6px;
+  gap: 12px;
+  margin-bottom: 8px;
   font-size: 14px;
 }
 
 .option-a-label {
-  color: #4D6BFE;
+  color: var(--orange-bright);
   font-weight: 500;
 }
 
 .option-b-label {
-  color: #F85149;
+  color: var(--teal);
   font-weight: 500;
 }
 
 .vote-count {
-  color: #8B949E;
+  color: var(--muted);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .progress-bar {
-  height: 24px;
-  background: #0D1117;
-  border-radius: 12px;
+  height: 10px;
+  background: var(--well);
+  border-radius: 999px;
   overflow: hidden;
 }
 
 .progress-fill {
   height: 100%;
-  border-radius: 12px;
-  transition: width 0.5s ease;
+  border-radius: 999px;
+  transition: width 0.4s ease;
 }
 
 .progress-a {
-  background: linear-gradient(90deg, #4D6BFE, #3D5BEE);
+  background: var(--orange);
 }
 
 .progress-b {
-  background: linear-gradient(90deg, #F85149, #da3633);
+  background: var(--teal);
 }
 
 .vote-actions {
   display: flex;
-  gap: 16px;
-  margin-bottom: 16px;
+  gap: 12px;
+  margin-bottom: 8px;
 }
 
 .vote-btn {
   flex: 1;
-  padding: 14px;
-  border: none;
+  padding: 12px 14px;
+  background: transparent;
   border-radius: 10px;
   font-size: 15px;
   font-weight: 600;
-  cursor: pointer;
-  transition: opacity 0.2s, transform 0.1s;
-}
-
-.vote-btn:active {
-  transform: scale(0.97);
+  transition: background-color 0.15s ease, opacity 0.15s ease;
 }
 
 .vote-btn:disabled {
   opacity: 0.5;
-  cursor: not-allowed;
 }
 
 .vote-btn-a {
-  background: rgba(77, 107, 254, 0.15);
-  color: #4D6BFE;
-  border: 1px solid rgba(77, 107, 254, 0.3);
+  color: var(--orange-bright);
+  border: 1px solid rgba(242, 153, 74, 0.45);
 }
 
 .vote-btn-a:hover:not(:disabled) {
-  background: rgba(77, 107, 254, 0.25);
+  background: var(--orange-soft);
 }
 
 .vote-btn-b {
-  background: rgba(248, 81, 73, 0.15);
-  color: #F85149;
-  border: 1px solid rgba(248, 81, 73, 0.3);
+  color: var(--teal);
+  border: 1px solid rgba(62, 198, 165, 0.45);
 }
 
 .vote-btn-b:hover:not(:disabled) {
-  background: rgba(248, 81, 73, 0.25);
+  background: var(--teal-soft);
 }
 
 .creator-tip {
   text-align: center;
-  color: #6E7681;
+  color: var(--faint);
   font-size: 13px;
-  margin: 0 0 16px 0;
+  margin-bottom: 8px;
 }
 
-.error-msg {
-  color: #F85149;
-  font-size: 14px;
-  margin: 8px 0 0 0;
+.foot-delete {
+  margin-right: auto;
 }
 
-.success-msg {
-  color: #3FB950;
-  font-size: 14px;
-  margin: 8px 0 0 0;
-}
+@media (max-width: 600px) {
+  .dispute-card {
+    padding: 18px;
+  }
 
-.btn-delete {
-  padding: 8px 20px;
-  background: #F85149;
-  color: white;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: background 0.2s;
-}
+  .card-header {
+    padding-right: 0;
+    flex-wrap: wrap;
+  }
 
-.btn-delete:hover {
-  background: #da3633;
+  .stamp {
+    display: none;
+  }
+
+  .card-desc {
+    max-width: none;
+  }
+
+  .btn-delete {
+    margin-left: 0;
+  }
+
+  .card-footer {
+    flex-wrap: wrap;
+  }
 }
 </style>

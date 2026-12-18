@@ -1,5 +1,7 @@
 <script setup>
 import NavBar from "@/components/NavBar.vue";
+
+defineOptions({ name: "HomeView" });
 </script>
 
 <template>
@@ -14,7 +16,7 @@ import NavBar from "@/components/NavBar.vue";
 <style scoped>
 .home-layout {
   min-height: 100vh;
-  background: #0D1117;
+  background: var(--bg);
 }
 
 .main-content {

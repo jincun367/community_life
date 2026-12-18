@@ -123,375 +123,302 @@ const formatDate = (dateStr) => {
 </script>
 
 <template>
-  <div class="user-center">
-    <div class="user-header">
-      <div class="avatar-section">
-        <div class="avatar-circle">
-          {{ userStore.userInfo?.username?.charAt(0) || "U" }}
-        </div>
+  <section class="page page--narrow user-center">
+    <div class="profile-card">
+      <div class="avatar-circle">
+        {{ userStore.userInfo?.username?.charAt(0) || "U" }}
       </div>
-      <div class="user-basic">
-        <h2>{{ userStore.userInfo?.username || "用户" }}</h2>
-        <p class="user-email">{{ userStore.userInfo?.email || "" }}</p>
-        <p class="user-time">
-          注册时间：{{ formatDate(userStore.userInfo?.createTime) }}
-        </p>
+      <div class="profile-info">
+        <h1 class="profile-name">{{ userStore.userInfo?.username || "用户" }}</h1>
+        <p class="profile-email">{{ userStore.userInfo?.email || "" }}</p>
+        <p class="profile-time">加入社区于 {{ formatDate(userStore.userInfo?.createTime) || "—" }}</p>
       </div>
     </div>
 
-    <div class="tab-bar">
+    <div class="tab-bar" role="tablist" aria-label="个人中心">
       <button
         v-for="tab in tabs"
         :key="tab.key"
+        type="button"
+        role="tab"
         class="tab-btn"
         :class="{ active: activeTab === tab.key }"
+        :aria-selected="activeTab === tab.key"
         @click="activeTab = tab.key"
       >
         {{ tab.label }}
       </button>
     </div>
 
-    <div class="tab-content">
+    <div class="panel">
       <div v-if="activeTab === 'info'" class="info-panel">
-        <div class="info-card">
-          <div class="info-item">
-            <span class="info-label">用户名</span>
-            <span v-if="!isEditing" class="info-value">{{
-              userStore.userInfo?.username
-            }}</span>
-            <input
-              v-else
-              v-model="editForm.username"
-              type="text"
-              class="info-input"
-            />
-          </div>
-          <div class="info-item">
-            <span class="info-label">邮箱</span>
-            <span class="info-value info-disabled">{{
-              userStore.userInfo?.email
-            }}</span>
-          </div>
-          <div class="info-item">
-            <span class="info-label">手机号</span>
-            <span v-if="!isEditing" class="info-value">{{
-              userStore.userInfo?.phone || "未填写"
-            }}</span>
-            <input
-              v-else
-              v-model="editForm.phone"
-              type="text"
-              class="info-input"
-              placeholder="请输入手机号"
-            />
-          </div>
-          <div class="info-item">
-            <span class="info-label">个人简介</span>
-            <span v-if="!isEditing" class="info-value">{{
-              userStore.userInfo?.bio || "未填写"
-            }}</span>
-            <input
-              v-else
-              v-model="editForm.bio"
-              type="text"
-              class="info-input"
-              placeholder="请输入个人简介"
-            />
-          </div>
+        <div class="info-item">
+          <span class="info-label">用户名</span>
+          <span v-if="!isEditing" class="info-value">{{ userStore.userInfo?.username }}</span>
+          <input v-else v-model="editForm.username" type="text" class="control" />
+        </div>
+        <div class="info-item">
+          <span class="info-label">邮箱</span>
+          <span class="info-value info-disabled">{{ userStore.userInfo?.email }}</span>
+        </div>
+        <div class="info-item">
+          <span class="info-label">手机号</span>
+          <span v-if="!isEditing" class="info-value">{{ userStore.userInfo?.phone || "未填写" }}</span>
+          <input
+            v-else
+            v-model="editForm.phone"
+            type="text"
+            class="control"
+            placeholder="请输入手机号"
+          />
+        </div>
+        <div class="info-item">
+          <span class="info-label">个人简介</span>
+          <span v-if="!isEditing" class="info-value">{{ userStore.userInfo?.bio || "未填写" }}</span>
+          <input
+            v-else
+            v-model="editForm.bio"
+            type="text"
+            class="control"
+            placeholder="用一句话介绍自己"
+          />
+        </div>
 
-          <div v-if="editMsg" class="form-msg" :class="{ success: editMsg === '更新成功' }">
-            {{ editMsg }}
-          </div>
+        <p
+          v-if="editMsg"
+          class="note form-msg"
+          :class="editMsg === '更新成功' ? 'note-success' : 'note-error'"
+        >
+          {{ editMsg }}
+        </p>
 
-          <div class="info-actions">
-            <button v-if="!isEditing" class="btn btn-primary" @click="startEdit">
-              编辑资料
-            </button>
-            <template v-else>
-              <button class="btn btn-primary" @click="submitEdit">保存</button>
-              <button class="btn btn-cancel" @click="cancelEdit">取消</button>
-            </template>
-          </div>
+        <div class="info-actions">
+          <button v-if="!isEditing" type="button" class="btn btn-primary" @click="startEdit">
+            编辑资料
+          </button>
+          <template v-else>
+            <button type="button" class="btn btn-primary" @click="submitEdit">保存</button>
+            <button type="button" class="btn btn-ghost" @click="cancelEdit">取消</button>
+          </template>
         </div>
       </div>
 
       <div v-if="activeTab === 'password'" class="password-panel">
-        <div class="info-card">
-          <div class="form-group">
-            <label>原密码</label>
-            <input
-              v-model="passwordForm.oldPassword"
-              type="password"
-              class="form-input"
-              placeholder="请输入原密码"
-            />
-          </div>
-          <div class="form-group">
-            <label>新密码</label>
-            <input
-              v-model="passwordForm.newPassword"
-              type="password"
-              class="form-input"
-              placeholder="请输入新密码"
-            />
-          </div>
-          <div class="form-group">
-            <label>确认新密码</label>
-            <input
-              v-model="passwordForm.confirmPassword"
-              type="password"
-              class="form-input"
-              placeholder="请再次输入新密码"
-            />
-          </div>
+        <div class="form-field">
+          <label for="old-password">原密码</label>
+          <input
+            id="old-password"
+            v-model="passwordForm.oldPassword"
+            type="password"
+            class="control"
+            placeholder="请输入原密码"
+            autocomplete="current-password"
+          />
+        </div>
+        <div class="form-field">
+          <label for="new-password">新密码</label>
+          <input
+            id="new-password"
+            v-model="passwordForm.newPassword"
+            type="password"
+            class="control"
+            placeholder="请输入新密码"
+            autocomplete="new-password"
+          />
+        </div>
+        <div class="form-field">
+          <label for="confirm-password">确认新密码</label>
+          <input
+            id="confirm-password"
+            v-model="passwordForm.confirmPassword"
+            type="password"
+            class="control"
+            placeholder="请再次输入新密码"
+            autocomplete="new-password"
+          />
+        </div>
 
-          <div v-if="passwordMsg" class="form-msg error">{{ passwordMsg }}</div>
-          <div v-if="passwordSuccess" class="form-msg success">{{ passwordSuccess }}</div>
+        <p v-if="passwordMsg" class="note note-error form-msg">{{ passwordMsg }}</p>
+        <p v-if="passwordSuccess" class="note note-success form-msg">{{ passwordSuccess }}</p>
 
-          <div class="info-actions">
-            <button class="btn btn-primary" @click="submitPassword">
-              修改密码
-            </button>
-          </div>
+        <div class="info-actions">
+          <button type="button" class="btn btn-primary" @click="submitPassword">修改密码</button>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped>
 .user-center {
-  max-width: 720px;
-  margin: 40px auto;
-  padding: 0 20px;
+  max-width: 820px;
 }
 
-.user-header {
+.profile-card {
   display: flex;
   align-items: center;
-  gap: 24px;
-  padding: 28px;
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
+  gap: 22px;
+  padding: 26px 28px;
   margin-bottom: 20px;
-}
-
-.avatar-section {
-  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-top: 2px solid var(--orange);
+  border-radius: var(--radius-md);
 }
 
 .avatar-circle {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #4D6BFE, #3D5BEE);
-  color: #fff;
-  font-size: 28px;
-  font-weight: bold;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: center;
+  border-radius: 50%;
+  background: var(--orange-soft);
+  border: 2px solid rgba(242, 153, 74, 0.5);
+  color: var(--orange-bright);
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
 }
 
-.user-basic h2 {
-  margin: 0 0 6px;
-  font-size: 22px;
-  color: #E6EDF3;
+.profile-info {
+  min-width: 0;
 }
 
-.user-email {
-  margin: 0 0 4px;
-  color: #8B949E;
+.profile-name {
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text);
+}
+
+.profile-email {
+  margin-top: 2px;
+  color: var(--muted);
   font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.user-time {
-  margin: 0;
-  color: #6E7681;
+.profile-time {
+  margin-top: 4px;
+  color: var(--faint);
   font-size: 13px;
 }
 
 .tab-bar {
   display: flex;
-  gap: 0;
-  margin-bottom: 0;
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-radius: 12px 12px 0 0;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-  overflow: hidden;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
 
 .tab-btn {
   flex: 1;
-  padding: 14px 0;
-  text-align: center;
-  background: none;
+  padding: 9px 0;
   border: none;
-  font-size: 15px;
-  color: #8B949E;
-  cursor: pointer;
-  border-bottom: 2px solid transparent;
-  transition: all 0.2s;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .tab-btn:hover {
-  color: #E6EDF3;
-  background: #1C2333;
+  color: var(--text);
 }
 
 .tab-btn.active {
-  color: #4D6BFE;
-  border-bottom-color: #4D6BFE;
-  font-weight: 500;
-  background: #1C2333;
+  background: var(--surface-2);
+  color: var(--orange-bright);
+  font-weight: 600;
 }
 
-.tab-content {
-  background: #161B22;
-  border: 1px solid #30363D;
-  border-top: none;
-  border-radius: 0 0 12px 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3);
-  padding: 28px;
+.panel {
+  padding: 26px 28px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
 }
 
-.info-card {
-  max-width: 480px;
+.info-panel {
+  max-width: 520px;
 }
 
 .info-item {
   display: flex;
   align-items: center;
-  padding: 14px 0;
-  border-bottom: 1px solid #30363D;
-}
-
-.info-item:last-of-type {
-  border-bottom: none;
+  gap: 16px;
+  min-height: 54px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
 }
 
 .info-label {
-  width: 80px;
-  color: #8B949E;
-  font-size: 14px;
+  width: 78px;
   flex-shrink: 0;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 .info-value {
-  color: #E6EDF3;
+  flex: 1;
+  color: var(--text);
   font-size: 14px;
+  word-break: break-word;
 }
 
 .info-disabled {
-  color: #6E7681;
+  color: var(--faint);
 }
 
-.info-input {
+.info-item .control {
   flex: 1;
-  padding: 6px 10px;
-  border: 1px solid #30363D;
-  border-radius: 4px;
-  font-size: 14px;
-  outline: none;
-  transition: border-color 0.2s;
-  background: #0D1117;
-  color: #E6EDF3;
-}
-
-.info-input:focus {
-  border-color: #4D6BFE;
-}
-
-.info-actions {
-  margin-top: 20px;
-  display: flex;
-  gap: 12px;
-}
-
-.btn {
-  padding: 10px 24px;
-  border-radius: 6px;
-  font-size: 14px;
-  cursor: pointer;
-  border: none;
-  transition: all 0.2s;
-}
-
-.btn-primary {
-  background: #4D6BFE;
-  color: #fff;
-}
-
-.btn-primary:hover {
-  background: #3D5BEE;
-}
-
-.btn-cancel {
-  background: #1C2333;
-  color: #8B949E;
-  border: 1px solid #30363D;
-}
-
-.btn-cancel:hover {
-  background: #30363D;
+  padding: 8px 12px;
 }
 
 .form-msg {
-  margin-top: 12px;
-  padding: 8px 12px;
-  border-radius: 4px;
-  font-size: 13px;
-  border: 1px solid transparent;
+  margin-top: 14px;
 }
 
-.form-msg.error {
-  background: rgba(248, 81, 73, 0.1);
-  color: #F85149;
-  border-color: rgba(248, 81, 73, 0.3);
+.info-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
 }
 
-.form-msg.success {
-  background: rgba(63, 185, 80, 0.1);
-  color: #3FB950;
-  border-color: rgba(63, 185, 80, 0.3);
+.password-panel {
+  max-width: 420px;
 }
 
-.password-panel .info-card {
-  max-width: 400px;
-}
+@media (max-width: 600px) {
+  .profile-card {
+    padding: 20px 18px;
+    gap: 16px;
+  }
 
-.form-group {
-  margin-bottom: 16px;
-}
+  .avatar-circle {
+    width: 54px;
+    height: 54px;
+    font-size: 22px;
+  }
 
-.form-group label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 14px;
-  color: #E6EDF3;
-}
+  .panel {
+    padding: 20px 16px;
+  }
 
-.form-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: 1px solid #30363D;
-  border-radius: 6px;
-  font-size: 14px;
-  outline: none;
-  box-sizing: border-box;
-  transition: border-color 0.2s;
-  background: #0D1117;
-  color: #E6EDF3;
-}
+  .info-item {
+    gap: 10px;
+  }
 
-.form-input:focus {
-  border-color: #4D6BFE;
-}
-
-.form-input::placeholder {
-  color: #6E7681;
+  .info-label {
+    width: 64px;
+  }
 }
 </style>

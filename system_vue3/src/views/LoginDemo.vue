@@ -1,57 +1,3 @@
-<template>
-  <div class="dowebok" :class="{ 's--signup': isSignUp }">
-    <div class="form sign-in">
-      <h2>欢迎回来</h2>
-      <label>
-        <span>邮箱</span>
-        <input type="email" v-model="loginForm.email" />
-      </label>
-      <label>
-        <span>密码</span>
-        <input type="password" v-model="loginForm.password" />
-      </label>
-      <p class="forgot-pass"><a href="javascript:">忘记密码？</a></p>
-      <button type="button" class="submit" @click="handleLogin">登 录</button>
-      <button type="button" class="fb-btn">使用 <span>微信</span> 帐号登录</button>
-      <p v-if="loginError" class="error">{{ loginError }}</p>
-    </div>
-    <div class="sub-cont">
-      <div class="img">
-        <div class="img__text m--up">
-          <h2>还未注册？</h2>
-          <p>立即注册，发现大量机会！</p>
-        </div>
-        <div class="img__text m--in">
-          <h2>已有帐号？</h2>
-          <p>有帐号就登录吧，好久不见了！</p>
-        </div>
-        <div class="img__btn" @click="toggleForm">
-          <span class="m--up">注 册</span>
-          <span class="m--in">登 录</span>
-        </div>
-      </div>
-      <div class="form sign-up">
-        <h2>立即注册</h2>
-        <label>
-          <span>用户名</span>
-          <input type="text" v-model="registerForm.username" />
-        </label>
-        <label>
-          <span>邮箱</span>
-          <input type="email" v-model="registerForm.email" />
-        </label>
-        <label>
-          <span>密码</span>
-          <input type="password" v-model="registerForm.password" />
-        </label>
-        <button type="button" class="submit" @click="handleRegister">注 册</button>
-        <button type="button" class="fb-btn">使用 <span>微信</span> 帐号注册</button>
-        <p v-if="registerError" class="error">{{ registerError }}</p>
-        <p v-if="registerSuccess" class="success">{{ registerSuccess }}</p>
-      </div>
-    </div>
-  </div>
-</template>
 <script setup>
 import { ref, reactive } from "vue";
 import { useRouter } from "vue-router";
@@ -144,312 +90,282 @@ const handleRegister = async () => {
   }
 };
 </script>
+
+<template>
+  <div class="login-page">
+    <div class="login-card">
+      <aside class="signboard">
+        <div class="signboard-inner">
+          <div class="signboard-brand">
+            <span class="lamp" aria-hidden="true"></span>
+            <span>社区生活圈</span>
+          </div>
+          <p class="signboard-title">街角有灯，<br />邻里有人。</p>
+          <p class="signboard-desc">
+            在这里买卖闲置、聊聊日常，也让每一件小纠纷都有公开的裁决。
+          </p>
+        </div>
+      </aside>
+
+      <div class="form-panel">
+        <div class="form-tabs" role="tablist" aria-label="登录或注册">
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            :class="{ active: !isSignUp }"
+            :aria-selected="!isSignUp"
+            @click="isSignUp && toggleForm()"
+          >
+            登录
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="form-tab"
+            :class="{ active: isSignUp }"
+            :aria-selected="isSignUp"
+            @click="!isSignUp && toggleForm()"
+          >
+            注册
+          </button>
+        </div>
+
+        <form v-if="!isSignUp" class="form" @submit.prevent="handleLogin">
+          <h2 class="form-title">欢迎回来</h2>
+          <p class="form-hint">用邮箱和密码，回到社区。</p>
+
+          <div class="form-field">
+            <label for="login-email">邮箱</label>
+            <input
+              id="login-email"
+              v-model="loginForm.email"
+              type="email"
+              class="control"
+              placeholder="name@example.com"
+              autocomplete="email"
+            />
+          </div>
+          <div class="form-field">
+            <label for="login-password">密码</label>
+            <input
+              id="login-password"
+              v-model="loginForm.password"
+              type="password"
+              class="control"
+              placeholder="请输入密码"
+              autocomplete="current-password"
+            />
+          </div>
+
+          <p v-if="loginError" class="note note-error" role="alert">{{ loginError }}</p>
+
+          <button type="submit" class="btn btn-primary submit-btn">登录</button>
+        </form>
+
+        <form v-else class="form" @submit.prevent="handleRegister">
+          <h2 class="form-title">加入社区</h2>
+          <p class="form-hint">创建账号，今晚就开张。</p>
+
+          <div class="form-field">
+            <label for="register-username">用户名</label>
+            <input
+              id="register-username"
+              v-model="registerForm.username"
+              type="text"
+              class="control"
+              placeholder="街坊们怎么称呼你"
+              autocomplete="username"
+            />
+          </div>
+          <div class="form-field">
+            <label for="register-email">邮箱</label>
+            <input
+              id="register-email"
+              v-model="registerForm.email"
+              type="email"
+              class="control"
+              placeholder="name@example.com"
+              autocomplete="email"
+            />
+          </div>
+          <div class="form-field">
+            <label for="register-password">密码</label>
+            <input
+              id="register-password"
+              v-model="registerForm.password"
+              type="password"
+              class="control"
+              placeholder="设置登录密码"
+              autocomplete="new-password"
+            />
+          </div>
+
+          <p v-if="registerError" class="note note-error" role="alert">{{ registerError }}</p>
+          <p v-if="registerSuccess" class="note note-success">{{ registerSuccess }}</p>
+
+          <button type="submit" class="btn btn-primary submit-btn">注册</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</template>
+
 <style scoped>
-*, *:before, *:after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: 'Open Sans', Helvetica, Arial, sans-serif;
-  background: #0D1117;
-}
-
-input, button {
-  border: none;
-  outline: none;
-  background: none;
-  font-family: 'Open Sans', Helvetica, Arial, sans-serif;
-}
-
-.tip {
-  font-size: 20px;
-  margin: 40px auto 50px;
-  text-align: center;
-}
-
-.dowebok {
-  padding:5px;
-  border: 1px solid #30363D;
-  overflow: hidden;
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 900px;
-  height: 550px;
-  margin: -300px 0 0 -450px;
-  background: #161B22;
-}
-
-.form {
-  position: relative;
-  width: 640px;
-  height: 100%;
-  transition: -webkit-transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out, -webkit-transform 0.6s ease-in-out;
-  padding: 50px 30px 0;
-}
-
-.sub-cont {
-  overflow: hidden;
-  position: absolute;
-  left: 640px;
-  top: 0;
-  width: 900px;
-  height: 100%;
-  padding-left: 260px;
-  background: #161B22;
-  transition: -webkit-transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out, -webkit-transform 0.6s ease-in-out;
-}
-
-.dowebok.s--signup .sub-cont {
-  -webkit-transform: translate3d(-640px, 0, 0);
-  transform: translate3d(-640px, 0, 0);
-}
-
-button {
-  display: block;
-  margin: 0 auto;
-  width: 260px;
-  height: 36px;
-  border-radius: 30px;
-  color: #fff;
-  font-size: 15px;
-  cursor: pointer;
-}
-
-.img {
-  overflow: hidden;
-  z-index: 2;
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 260px;
-  height: 100%;
-  padding-top: 360px;
-}
-
-.img:before {
-  content: '';
-  position: absolute;
-  right: 0;
-  top: 0;
-  width: 900px;
-  height: 100%;
-  background-image: url(https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=900&h=550&fit=crop);
-  background-size: cover;
-  transition: -webkit-transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out, -webkit-transform 0.6s ease-in-out;
-}
-
-.img:after {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(0, 0, 0, 0.6);
-}
-
-.dowebok.s--signup .img:before {
-  -webkit-transform: translate3d(640px, 0, 0);
-  transform: translate3d(640px, 0, 0);
-}
-
-.img__text {
-  z-index: 2;
-  position: absolute;
-  left: 0;
-  top: 50px;
-  width: 100%;
-  padding: 0 20px;
-  text-align: center;
-  color: #fff;
-  transition: -webkit-transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out;
-  transition: transform 0.6s ease-in-out, -webkit-transform 0.6s ease-in-out;
-}
-
-.img__text h2 {
-  margin-bottom: 10px;
-  font-weight: normal;
-}
-
-.img__text p {
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.dowebok.s--signup .img__text.m--up {
-  -webkit-transform: translateX(520px);
-  transform: translateX(520px);
-}
-.img__text.m--in {
-  -webkit-transform: translateX(-520px);
-  transform: translateX(-520px);
-}
-
-.dowebok.s--signup .img__text.m--in {
-  -webkit-transform: translateX(0);
-  transform: translateX(0);
-}
-
-.img__btn {
-  overflow: hidden;
-  z-index: 2;
-  position: relative;
-  width: 100px;
-  height: 36px;
-  margin: 0 auto;
-  background: transparent;
-  color: #fff;
-  text-transform: uppercase;
-  font-size: 15px;
-  cursor: pointer;
-}
-.img__btn:after {
-  content: '';
-  z-index: 2;
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: 100%;
-  height: 100%;
-  border: 2px solid #fff;
-  border-radius: 30px;
-}
-
-.img__btn span {
-  position: absolute;
-  left: 0;
-  top: 0;
+.login-page {
+  min-height: 100vh;
   display: flex;
-  justify-content: center;
   align-items: center;
-  width: 100%;
-  height: 100%;
-  transition: -webkit-transform 0.6s;
-  transition: transform 0.6s;
-  transition: transform 0.6s, -webkit-transform 0.6s;
+  justify-content: center;
+  padding: 32px 20px;
+  background:
+    radial-gradient(560px 360px at 82% 12%, rgba(242, 153, 74, 0.14), transparent 70%),
+    var(--bg);
 }
 
-.img__btn span.m--in {
-  -webkit-transform: translateY(-72px);
-  transform: translateY(-72px);
+.login-card {
+  width: min(920px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
 }
 
-.dowebok.s--signup .img__btn span.m--in {
-  -webkit-transform: translateY(0);
-  transform: translateY(0);
+.signboard {
+  position: relative;
+  background:
+    linear-gradient(180deg, rgba(14, 20, 32, 0.55), rgba(14, 20, 32, 0.92)),
+    url("/homeback.png") 62% center / cover no-repeat;
+  padding: 44px 36px;
+  display: flex;
+  align-items: flex-end;
+  min-height: 460px;
 }
 
-.dowebok.s--signup .img__btn span.m--up {
-  -webkit-transform: translateY(72px);
-  transform: translateY(72px);
+.signboard-inner {
+  position: relative;
+  z-index: 1;
 }
 
-h2 {
-  width: 100%;
-  font-size: 26px;
-  text-align: center;
-  color: #E6EDF3;
+.signboard-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: var(--text);
 }
 
-label {
-  display: block;
-  width: 260px;
-  margin: 25px auto 0;
-  text-align: center;
+.lamp {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--orange);
+  box-shadow: 0 0 0 3px var(--orange-soft), 0 0 16px rgba(242, 153, 74, 0.8);
 }
 
-label span {
-  font-size: 12px;
-  color: #8B949E;
-  text-transform: uppercase;
-}
-
-input {
-  display: block;
-  width: 100%;
-  margin-top: 5px;
-  padding-bottom: 5px;
-  font-size: 16px;
-  border-bottom: 1px solid #30363D;
-  text-align: center;
-  color: #E6EDF3;
-}
-
-input::placeholder {
-  color: #6E7681;
-}
-
-.forgot-pass {
-  margin-top: 15px;
-  text-align: center;
-  font-size: 12px;
-  color: #8B949E;
-}
-
-.forgot-pass a {
-  color: #8B949E;
-}
-
-.submit {
+.signboard-title {
   margin-top: 40px;
-  margin-bottom: 20px;
-  background: #4D6BFE;
-  text-transform: uppercase;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 4vw, 44px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  color: var(--text);
 }
 
-.submit:hover {
-  background: #3D5BEE;
+.signboard-desc {
+  margin-top: 16px;
+  max-width: 22em;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.8;
 }
 
-.fb-btn {
-  border: 2px solid #30363D;
-  color: #8B949E;
-}
-.fb-btn span {
-  font-weight: bold;
-  color: #E6EDF3;
+.form-panel {
+  padding: 36px 40px 40px;
 }
 
-.sign-in {
-  transition-timing-function: ease-out;
-}
-.dowebok.s--signup .sign-in {
-  transition-timing-function: ease-in-out;
-  transition-duration: 0.6s;
-  -webkit-transform: translate3d(640px, 0, 0);
-  transform: translate3d(640px, 0, 0);
-}
-
-.sign-up {
-  -webkit-transform: translate3d(-900px, 0, 0);
-  transform: translate3d(-900px, 0, 0);
-}
-.dowebok.s--signup .sign-up {
-  -webkit-transform: translate3d(0, 0, 0);
-  transform: translate3d(0, 0, 0);
+.form-tabs {
+  display: inline-flex;
+  padding: 4px;
+  background: var(--well);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  margin-bottom: 28px;
 }
 
-.error {
-  color: #F85149;
-  text-align: center;
-  margin-top: 10px;
-  font-size: 12px;
+.form-tab {
+  padding: 8px 24px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.success {
-  color: #3FB950;
-  text-align: center;
-  margin-top: 10px;
-  font-size: 12px;
+.form-tab:hover {
+  color: var(--text);
+}
+
+.form-tab.active {
+  background: var(--orange);
+  color: var(--orange-ink);
+  font-weight: 600;
+}
+
+.form-title {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text);
+}
+
+.form-hint {
+  margin: 6px 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.submit-btn {
+  width: 100%;
+  padding: 12px 20px;
+  margin-top: 8px;
+  font-size: 15px;
+}
+
+.form .note {
+  margin: -6px 0 12px;
+}
+
+@media (max-width: 760px) {
+  .login-card {
+    grid-template-columns: 1fr;
+  }
+
+  .signboard {
+    min-height: 200px;
+    padding: 26px 22px;
+  }
+
+  .signboard-title {
+    margin-top: 18px;
+    font-size: 28px;
+  }
+
+  .signboard-desc {
+    display: none;
+  }
+
+  .form-panel {
+    padding: 26px 22px 30px;
+  }
 }
 </style>
